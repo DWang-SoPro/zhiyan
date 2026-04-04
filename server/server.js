@@ -1,0 +1,221 @@
+/**
+ * ============================================================
+ * CareerAI Backend Service
+ * ============================================================
+ */
+
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const multer = require('multer');
+const { handleChatRequest, updateUserProfile, getDynamicPrompts, updateJobFilters, searchJobs, getSession } = require('./api');
+require('dotenv').config();
+
+const PORT = process.env.PORT || 3001;
+const app = express();
+const upload = multer({ storage: multer.memoryStorage() });
+
+// Security: Helmet middleware for security headers
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            imgSrc: ["'self'", "data:", "https:"],
+        },
+    },
+    crossOriginEmbedderPolicy: false,
+}));
+
+// Security: CORS with specific origins
+const allowedOrigins = process.env.ALLOWED_ORIGINS 
+    ? process.env.ALLOWED_ORIGINS.split(',') 
+    : ['http://localhost:5173', 'http://localhost:3000'];
+
+app.use(cors({ 
+    origin: function(origin, callback) {
+        // Allow requests with no origin (mobile apps, curl, etc.)
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes('*')) {
+            callback(null, true);
+        } else {
+            console.warn(`[CORS] Blocked origin: ${origin}`);
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
+    methods: ['GET', 'POST', 'OPTIONS'], 
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Session-Id'],
+    credentials: true
+}));
+
+// Security: Rate limiting
+const globalLimiter = rateLimit({
+    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10), // 15 minutes
+    max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100', 10), // 100 requests per window
+    message: { error: 'Too many requests, please try again later.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+app.use('/api', globalLimiter);
+
+// Stricter rate limiting for chat endpoint
+const chatLimiter = rateLimit({
+    windowMs: 60000, // 1 minute
+    max: parseInt(process.env.CHAT_RATE_LIMIT_MAX || '10', 10), // 10 chat requests per minute
+    message: { error: 'Chat rate limit exceeded. Please slow down.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+app.use(express.json({ limit: '10mb' }));
+
+// --- Middleware: Extract Session ID ---
+app.use((req, res, next) => {
+    req.sessionId = req.headers['x-session-id'] || 'default_guest';
+    next();
+});
+
+// --- API Routes ---
+
+/**
+ * 0. 健康检查 (Health Check)
+ */
+app.get('/api/health', (req, res) => {
+    res.json({ ok: true, timestamp: Date.now() });
+});
+
+/**
+ * 1. 聊天接口 (Streaming Support) - Rate limited
+ */
+app.post('/api/chat', chatLimiter, async (req, res) => {
+  try {
+    const { messages, agentId, contextData } = req.body;
+    console.log(`[Chat] Received request for agent: ${agentId}`);
+    if (!messages || !agentId) return res.status(400).json({ error: "Missing params" });
+    
+    // Pass 'res' to enable streaming
+    await handleChatRequest(messages, agentId, contextData, req.sessionId, res);
+    
+  } catch (error) {
+    console.error("[Chat] Error processing request:", error);
+    if (!res.headersSent) {
+        res.status(500).json({ error: error.message });
+    }
+  }
+});
+
+/**
+ * 2. 获取动态提示词 (Prompt Helper)
+ */
+app.post('/api/prompts', async (req, res) => {
+    try {
+        const { agentId } = req.body;
+        if (!agentId) return res.status(400).json({ error: "Missing agentId" });
+        const prompts = await getDynamicPrompts(req.sessionId, agentId);
+        res.json({ prompts });
+    } catch (error) {
+        console.error("Prompt Error", error);
+        res.status(500).json({ error: "Failed to generate prompts", prompts: [] });
+    }
+});
+
+/**
+ * 3. 职位筛选与画像更新
+ */
+app.post('/api/jobs/filter', (req, res) => {
+    try {
+        const { criteria, persona } = req.body;
+        const memory = getSession(req.sessionId);
+        if (persona && Array.isArray(persona)) {
+            memory.contexts.job_matcher.user_persona = persona;
+        }
+        const result = updateJobFilters(req.sessionId, criteria || {});
+        res.json(result);
+    } catch (error) {
+        console.error("Job Filter Error", error);
+        res.status(500).json({ error: "Failed to update job filters" });
+    }
+});
+
+/**
+ * 4. 实时职位搜索
+ */
+app.post('/api/jobs/search', async (req, res) => {
+    try {
+        const { location, role, personaTags, resumeSummary } = req.body;
+        const jobs = await searchJobs(location, role, personaTags, resumeSummary);
+        res.json({ jobs });
+    } catch (e) {
+        console.error("Job Search API Error", e);
+        res.status(500).json({ error: e.message, jobs: [] });
+    }
+});
+
+/**
+ * 5. 用户档案 (Get & Post)
+ */
+app.get('/api/profile', (req, res) => {
+    try {
+        const memory = getSession(req.sessionId);
+        res.json(memory.profile || {});
+    } catch (error) {
+        console.error("Profile Get Error", error);
+        res.status(500).json({ error: "Failed to get profile" });
+    }
+});
+
+app.post('/api/profile', async (req, res) => {
+    try {
+        updateUserProfile(req.sessionId, req.body);
+        res.json({ success: true });
+    } catch (error) {
+        console.error("Profile Update Error", error);
+        res.status(500).json({ error: "Failed to update profile" });
+    }
+});
+
+/**
+ * 6. 调试接口：查看当前后端内存状态
+ * SECURITY: Only enable in development
+ */
+if (process.env.NODE_ENV !== 'production') {
+    app.get('/api/debug/memory', (req, res) => {
+        try {
+            const memory = getSession(req.sessionId);
+            res.json({
+                profile: memory.profile,
+                contexts: memory.contexts,
+                sessionCount: sessions.size,
+                note: 'Debug endpoint - only available in development'
+            });
+        } catch (error) {
+            console.error("Debug Memory Error", error);
+            res.status(500).json({ error: "Failed to get memory" });
+        }
+    });
+}
+
+async function startServer() {
+  if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = require("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static('dist'));
+  }
+
+  // --- Server Start ---
+  // Listen on 0.0.0.0 to ensure availability across network interfaces
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 Server running on port ${PORT}`);
+    console.log(`👉 API ready at http://127.0.0.1:${PORT}/api/health`);
+    console.log(`🔒 Security: Helmet enabled, CORS restricted, Rate limiting active`);
+  });
+}
+
+startServer();

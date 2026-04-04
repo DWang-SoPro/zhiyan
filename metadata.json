@@ -1,0 +1,7 @@
+{
+  "name": "职言",
+  "description": "一个极具未来感的多智能体职业规划系统，集成 自研CCAI大模型，支持 LaTeX 简历生成与职业路径规划。",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

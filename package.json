@@ -1,0 +1,42 @@
+{
+  "name": "career-ai-fullstack",
+  "version": "1.0.0",
+  "description": "CareerAI Fullstack Application",
+  "main": "server/server.js",
+  "scripts": {
+    "dev": "node server/server.js",
+    "build": "vite build",
+    "server": "node server/server.js",
+    "start:all": "concurrently \"pnpm run server\" \"vite\"",
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "@google/genai": "latest",
+    "@types/react-syntax-highlighter": "^15.5.13",
+    "concurrently": "^8.2.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.3.2",
+    "helmet": "^8.1.0",
+    "lucide-react": "^0.344.0",
+    "multer": "^1.4.5-lts.1",
+    "node-fetch": "^2.7.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^6.22.3",
+    "react-syntax-highlighter": "^16.1.1",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.64",
+    "@types/react-dom": "^18.2.21",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.18",
+    "postcss": "^8.4.35",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.4.2",
+    "vite": "^5.1.6"
+  }
+}
