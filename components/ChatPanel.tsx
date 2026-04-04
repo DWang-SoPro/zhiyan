@@ -11,6 +11,8 @@ import {
   Info, Map, MessageSquare // Generic Icons
 } from 'lucide-react';
 import { AgentId, ChatMessage } from '../types';
+import { ResumeMode } from '../types/resume';
+import { ModeToggle } from './ModeToggle';
 import { AGENTS_CONFIG } from '../constants';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { fetchDynamicPrompts } from '../services/llmService';
@@ -45,6 +47,10 @@ interface ChatPanelProps {
   activeMobileTab?: string; // Controlled state
   onMobileTabChange?: (tabId: string) => void; // State handler
   renderMobileContent?: (tabId: string) => React.ReactNode; // Custom renderer for non-chat tabs
+  
+  // Resume Mode Props
+  mode?: ResumeMode;
+  onModeChange?: (mode: ResumeMode) => void;
 }
 
 // Types are now defined in types/speech.d.ts
@@ -168,7 +174,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   mobileTabs,
   activeMobileTab: controlledActiveTab,
   onMobileTabChange,
-  renderMobileContent
+  renderMobileContent,
+  mode = 'copilot',
+  onModeChange
 }) => {
   const [input, setInput] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -279,6 +287,18 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         >
           {isDesktop && leftTopContent && <div className="p-4 border-b border-zinc-100 dark:border-white/5 animate-fade-in">{leftTopContent}</div>}
           
+          {/* Toolbar with Mode Toggle */}
+          {onModeChange && (
+            <div className="flex items-center justify-between p-4 border-b border-zinc-100 dark:border-white/5">
+              <div className="flex items-center gap-4">
+                <ModeToggle
+                  mode={mode || 'copilot'}
+                  onChange={onModeChange}
+                />
+              </div>
+            </div>
+          )}
+          
           <div className="flex-1 overflow-y-auto px-4 md:px-6 pt-0 md:pt-6 pb-6 scrollbar-thin scrollbar-thumb-zinc-300 dark:scrollbar-thumb-zinc-800 scrollbar-track-transparent" ref={scrollRef}>
              {messages.length === 0 && (
                 <div className="h-full flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-600 opacity-50 pb-20">
@@ -299,8 +319,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                                 {msg.content}
                             </div>
                         </div>
-                    ) : (
-                        <div className="flex gap-2 md:gap-4 max-w-[95%]">
+                     ) : (
+                        <div className={`flex gap-2 md:gap-4 max-w-[95%] ${mode === 'autopilot' ? 'border-l-4 border-l-blue-400/50 pl-3' : ''}`}>
                             {/* Desktop Avatar - Hidden on Mobile */}
                             <div className="hidden md:flex w-6 h-6 rounded-full bg-black dark:bg-white items-center justify-center shrink-0 mt-1 shadow-md">
                                 <Bot size={14} className="text-white dark:text-black" />
@@ -311,12 +331,24 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                                 <div className="text-zinc-400 dark:text-zinc-500 text-[10px] font-mono mb-1 uppercase tracking-widest flex items-center gap-2">
                                     CCAI 
                                     <span className="w-1 h-1 bg-emerald-500 rounded-full animate-pulse"></span>
+                                    {mode === 'autopilot' && (
+                                        <span className="text-[10px] text-blue-500 font-medium ml-1">自动驾驶</span>
+                                    )}
                                 </div>
                                 
                                 {msg.content ? (
-                                    <MarkdownLite content={msg.content} />
+                                    <div className={msg.autoApplied ? 'opacity-90' : ''}>
+                                        <MarkdownLite content={msg.content} />
+                                    </div>
                                 ) : (
                                     <div className="h-2"></div>
+                                )}
+                                
+                                {msg.autoApplied && (
+                                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1">
+                                        <span className="w-1 h-1 bg-blue-400 rounded-full"></span>
+                                        自动应用
+                                    </div>
                                 )}
                                 
                                 {msg.suggestions && msg.suggestions.length > 0 && (

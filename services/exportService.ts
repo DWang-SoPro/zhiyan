@@ -1,0 +1,331 @@
+import { ResumeData, DiagnosisResult } from '../types/resume';
+
+// PDF Export using html2pdf.js (CDN)
+export async function exportToPdf(
+  resumeData: ResumeData,
+  templateId: string,
+  elementId: string = 'resume-preview'
+): Promise<void> {
+  // Load html2pdf from CDN if not available
+  if (!(window as any).html2pdf) {
+    await loadHtml2Pdf();
+  }
+  
+  const element = document.getElementById(elementId);
+  if (!element) {
+    throw new Error('Resume element not found');
+  }
+  
+  const opt = {
+    margin: 0,
+    filename: `${resumeData.personalInfo.name}_resume_${formatDate(new Date())}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { 
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    },
+    jsPDF: { 
+      unit: 'mm', 
+      format: 'a4', 
+      orientation: 'portrait' 
+    },
+  };
+  
+  await (window as any).html2pdf().set(opt).from(element).save();
+}
+
+// DOCX Export using docx library
+export async function exportToDocx(
+  resumeData: ResumeData,
+  templateId: string
+): Promise<void> {
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = await import('docx');
+  
+  const doc = new Document({
+    sections: [{
+      properties: {},
+      children: [
+        // Header - Name
+        new Paragraph({
+          text: resumeData.personalInfo.name,
+          heading: HeadingLevel.TITLE,
+          alignment: AlignmentType.CENTER,
+        }),
+        
+        // Contact Info
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: [
+                resumeData.personalInfo.email,
+                resumeData.personalInfo.phone,
+                resumeData.personalInfo.location,
+              ].filter(Boolean).join(' | '),
+            }),
+          ],
+          alignment: AlignmentType.CENTER,
+        }),
+        
+        // Spacing
+        new Paragraph({ text: '' }),
+        
+        // Summary
+        ...(resumeData.summary ? [
+          new Paragraph({
+            text: 'Summary',
+            heading: HeadingLevel.HEADING_2,
+          }),
+          new Paragraph({ text: resumeData.summary }),
+          new Paragraph({ text: '' }),
+        ] : []),
+        
+        // Sections
+        ...resumeData.sections.flatMap(section => [
+          new Paragraph({
+            text: section.title,
+            heading: HeadingLevel.HEADING_2,
+          }),
+          ...section.items.flatMap(item => [
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: item.title,
+                  bold: true,
+                }),
+                new TextRun({ text: ' | ' }),
+                new TextRun({ text: item.subtitle || '' }),
+                ...(item.dateRange ? [
+                  new TextRun({ text: ' | ' }),
+                  new TextRun({ text: item.dateRange }),
+                ] : []),
+              ],
+            }),
+            ...item.bullets.map(bullet =>
+              new Paragraph({
+                text: `• ${bullet.rewritten || bullet.raw}`,
+                spacing: { before: 100 },
+              })
+            ),
+            new Paragraph({ text: '' }),
+          ]),
+        ]),
+      ],
+    }],
+  });
+  
+  const blob = await Packer.toBlob(doc);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${resumeData.personalInfo.name}_resume_${formatDate(new Date())}.docx`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+// Helper to load html2pdf from CDN
+function loadHtml2Pdf(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if ((window as any).html2pdf) {
+      resolve();
+      return;
+    }
+    
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Failed to load html2pdf'));
+    document.head.appendChild(script);
+  });
+}
+
+// Format date for filename
+function formatDate(date: Date): string {
+  return date.toISOString().split('T')[0];
+}
+
+// Export with loading state
+export async function exportResume(
+  format: 'pdf' | 'docx',
+  resumeData: ResumeData,
+  templateId: string,
+  onProgress?: (progress: number) => void
+): Promise<void> {
+  onProgress?.(0);
+  
+  try {
+    if (format === 'pdf') {
+      onProgress?.(50);
+      await exportToPdf(resumeData, templateId);
+    } else {
+      onProgress?.(50);
+      await exportToDocx(resumeData, templateId);
+    }
+    
+    onProgress?.(100);
+  } catch (error) {
+    console.error('Export error:', error);
+    throw error;
+  }
+}
+
+export async function exportDiagnosisReport(
+  diagnosis: DiagnosisResult,
+  userName: string = '用户',
+  onProgress?: (progress: number) => void
+): Promise<void> {
+  onProgress?.(10);
+  
+  if (!(window as any).html2pdf) {
+    await loadHtml2Pdf();
+  }
+  
+  onProgress?.(30);
+
+  const container = document.createElement('div');
+  container.style.position = 'absolute';
+  container.style.left = '-9999px';
+  container.style.top = '-9999px';
+  container.style.width = '800px';
+  container.style.backgroundColor = '#ffffff';
+  container.style.color = '#18181b';
+  container.style.padding = '40px';
+  container.style.fontFamily = 'system-ui, -apple-system, sans-serif';
+  
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return '#10b981';
+    if (score >= 60) return '#f59e0b';
+    if (score >= 40) return '#f97316';
+    return '#f43f5e';
+  };
+
+  const scoreColor = getScoreColor(diagnosis.overallScore);
+
+  container.innerHTML = `
+    <div style="border-bottom: 2px solid #e4e4e7; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: flex-end;">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; font-weight: bold; color: #09090b;">CareerAI 简历诊断报告</h1>
+        <p style="margin: 8px 0 0 0; color: #71717a; font-size: 14px;">候选人: ${userName} | 诊断日期: ${formatDate(new Date())}</p>
+      </div>
+    </div>
+
+    <div style="background-color: #fafafa; border: 1px solid #e4e4e7; border-radius: 12px; padding: 24px; margin-bottom: 30px; display: flex; align-items: center; gap: 24px;">
+      <div style="width: 100px; height: 100px; border-radius: 50%; background: white; border: 4px solid ${scoreColor}; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;">
+        <span style="font-size: 32px; font-weight: bold; color: ${scoreColor}; line-height: 1;">${diagnosis.overallScore}</span>
+        <span style="font-size: 12px; color: #a1a1aa; margin-top: 4px;">/ 100</span>
+      </div>
+      <div>
+        <h2 style="margin: 0 0 8px 0; font-size: 20px; color: #09090b;">综合诊断表现</h2>
+        <p style="margin: 0; color: #52525b; line-height: 1.6;">根据对您简历的深度分析，您的整体匹配度评分为 <strong style="color: ${scoreColor}">${diagnosis.overallScore}分</strong>。请关注下方的能力雷达和优先改进建议，以进一步提升简历竞争力。</p>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 30px;">
+      <h3 style="margin: 0 0 16px 0; font-size: 18px; color: #09090b; border-left: 4px solid #18181b; padding-left: 12px;">能力维度分析</h3>
+      <table style="width: 100%; border-collapse: collapse; margin-top: 12px;">
+        <thead>
+          <tr style="background-color: #f4f4f5;">
+            <th style="padding: 12px; text-align: left; border: 1px solid #e4e4e7; font-size: 14px; font-weight: 600;">维度</th>
+            <th style="padding: 12px; text-align: center; border: 1px solid #e4e4e7; font-size: 14px; font-weight: 600;">目标要求</th>
+            <th style="padding: 12px; text-align: center; border: 1px solid #e4e4e7; font-size: 14px; font-weight: 600;">当前水平</th>
+            <th style="padding: 12px; text-align: left; border: 1px solid #e4e4e7; font-size: 14px; font-weight: 600;">差距分析</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${diagnosis.radarData.map(d => `
+            <tr>
+              <td style="padding: 12px; border: 1px solid #e4e4e7; font-size: 14px;">${d.name}</td>
+              <td style="padding: 12px; text-align: center; border: 1px solid #e4e4e7; font-size: 14px;">${d.required}</td>
+              <td style="padding: 12px; text-align: center; border: 1px solid #e4e4e7; font-size: 14px; color: ${d.actual < d.required ? '#f43f5e' : '#10b981'}; font-weight: 500;">${d.actual}</td>
+              <td style="padding: 12px; border: 1px solid #e4e4e7; font-size: 14px;">
+                <div style="width: 100%; height: 6px; background: #e4e4e7; border-radius: 3px; overflow: hidden; margin-bottom: 4px;">
+                  <div style="width: ${Math.min(100, (d.actual/d.required)*100)}%; height: 100%; background: ${d.actual < d.required ? '#f43f5e' : '#10b981'};"></div>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-bottom: 30px; page-break-inside: avoid;">
+      <h3 style="margin: 0 0 16px 0; font-size: 18px; color: #09090b; border-left: 4px solid #18181b; padding-left: 12px;">技能差距分析</h3>
+      ${diagnosis.skillGap.matched.length > 0 ? `
+      <div style="margin-bottom: 12px;">
+        <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #10b981;">✅ 已掌握的核心技能</h4>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          ${diagnosis.skillGap.matched.map(s => `<span style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${s.name}</span>`).join('')}
+        </div>
+      </div>
+      ` : ''}
+      ${diagnosis.skillGap.weak.length > 0 ? `
+      <div style="margin-bottom: 12px;">
+        <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #f59e0b;">⚠️ 有待加强的技能</h4>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          ${diagnosis.skillGap.weak.map(s => `<span style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${s.name}</span>`).join('')}
+        </div>
+      </div>
+      ` : ''}
+      ${diagnosis.skillGap.missing.length > 0 ? `
+      <div style="margin-bottom: 12px;">
+        <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #f43f5e;">❌ 缺失的关键技能</h4>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          ${diagnosis.skillGap.missing.map(s => `<span style="background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${s.name}</span>`).join('')}
+        </div>
+      </div>
+      ` : ''}
+    </div>
+
+    <div style="page-break-inside: avoid;">
+      <h3 style="margin: 0 0 16px 0; font-size: 18px; color: #09090b; border-left: 4px solid #f43f5e; padding-left: 12px;">优先改进建议</h3>
+      <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; padding: 20px;">
+        <ul style="margin: 0; padding-left: 20px; color: #4c0519;">
+          ${diagnosis.priorityImprovements.map(imp => `
+            <li style="margin-bottom: 12px; font-size: 14px; line-height: 1.6;">${imp}</li>
+          `).join('')}
+        </ul>
+      </div>
+    </div>
+    
+    ${diagnosis.experienceCorrelation && diagnosis.experienceCorrelation.length > 0 ? `
+    <div style="margin-top: 30px; page-break-inside: avoid;">
+      <h3 style="margin: 0 0 16px 0; font-size: 18px; color: #09090b; border-left: 4px solid #18181b; padding-left: 12px;">经历要求匹配</h3>
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        ${diagnosis.experienceCorrelation.map(exp => `
+          <div style="border: 1px solid #e4e4e7; border-radius: 8px; padding: 16px;">
+            <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #09090b;">${exp.requirement}</h4>
+            <div style="margin-bottom: 8px; font-size: 13px;">
+              <span style="color: #52525b;">匹配度: </span>
+              <strong style="color: ${exp.matchScore >= 80 ? '#10b981' : exp.matchScore >= 60 ? '#f59e0b' : '#f43f5e'}">${exp.matchScore}%</strong>
+            </div>
+            <p style="margin: 0; font-size: 13px; color: #71717a; line-height: 1.5; background: #f4f4f5; padding: 10px; border-radius: 6px;">
+              💡 ${exp.suggestion}
+            </p>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    ` : ''}
+  `;
+
+  document.body.appendChild(container);
+  
+  onProgress?.(50);
+  
+  try {
+    const opt = {
+      margin: [15, 15, 15, 15],
+      filename: `诊断报告_${userName}_${formatDate(new Date())}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    
+    await (window as any).html2pdf().set(opt).from(container).save();
+    onProgress?.(100);
+  } finally {
+    document.body.removeChild(container);
+  }
+}

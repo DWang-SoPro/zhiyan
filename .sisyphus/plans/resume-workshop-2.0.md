@@ -249,7 +249,7 @@ Max Concurrent: 7 (Wave 1)
 
 ### Wave 1 — Foundation & Infrastructure
 
-- [ ] 1. 结构化简历 JSON Schema + TypeScript 类型定义
+- [x] 1. 结构化简历 JSON Schema + TypeScript 类型定义
 
   **What to do**:
   - 在 `types/resume.ts` 中定义完整的简历结构化数据模型接口：
@@ -326,7 +326,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `types/resume.ts`, `types.ts`
   - Pre-commit: `npx tsc --noEmit`
 
-- [ ] 2. 嵌套路由系统 + 入口页骨架
+- [x] 2. 嵌套路由系统 + 入口页骨架
 
   **What to do**:
   - 修改 `App.tsx` 路由配置：
@@ -404,7 +404,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `App.tsx`, `pages/ResumeEntryPage.tsx`, `pages/ResumeGeneratePage.tsx`, `pages/ResumeOptimizePage.tsx`, `pages/ResumeDiagnosePage.tsx`
   - Pre-commit: `npx tsc --noEmit`
 
-- [ ] 3. 共享 UI 组件（Toggle, ProgressBar, FileUpload, ScoreCard）
+- [x] 3. 共享 UI 组件（Toggle, ProgressBar, FileUpload, ScoreCard）
 
   **What to do**:
   - 创建 `components/shared/` 目录，提取/创建以下可复用组件：
@@ -503,7 +503,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `components/shared/Toggle.tsx`, `components/shared/ProgressBar.tsx`, `components/shared/FileUpload.tsx`, `components/shared/ScoreCard.tsx`
   - Pre-commit: `npx tsc --noEmit`
 
-- [ ] 4. 后端文件上传端点 + 解析服务（mammoth + pdfjs-dist + DOMPurify）
+- [x] 4. 后端文件上传端点 + 解析服务（mammoth + pdfjs-dist + DOMPurify）
 
   **What to do**:
   - 安装依赖：`pnpm add mammoth pdfjs-dist dompurify`（若 Node 环境需要 `jsdom` + `dompurify`，使用 `isomorphic-dompurify`）
@@ -612,7 +612,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `server/resumeParser.js`, `server/server.js`, `package.json`
   - Pre-commit: `curl -s http://localhost:3001/api/resume/upload -F "file=@test.docx" | node -e "const d=require('fs').readFileSync('/dev/stdin','utf8');const j=JSON.parse(d);process.exit(j.parsed?0:1)"`
 
-- [ ] 5. 3 个专用 Agent Prompt（生成器/优化器/诊断师）
+- [x] 5. 3 个专用 Agent Prompt（生成器/优化器/诊断师）
 
   **What to do**:
   - 修改 `server/agents.js`，添加 3 个新 agent prompt：
@@ -702,7 +702,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `server/agents.js`, `server/api.js`
   - Pre-commit: `npx tsc --noEmit`
 
-- [ ] 6. React 简历模板系统（4 套模板组件）
+- [x] 6. React 简历模板系统（4 套模板组件）
 
   **What to do**:
   - 创建 `components/templates/` 目录
@@ -801,7 +801,7 @@ Max Concurrent: 7 (Wave 1)
   - Files: `components/templates/TemplateBase.tsx`, `components/templates/ClassicTemplate.tsx`, `components/templates/ModernTemplate.tsx`, `components/templates/TwoColumnTemplate.tsx`, `components/templates/AcademicTemplate.tsx`, `components/templates/index.ts`
   - Pre-commit: `npx tsc --noEmit`
 
-- [ ] 7. 协作/自驾模式状态管理 + ChatPanel 扩展
+- [x] 7. 协作/自驾模式状态管理 + ChatPanel 扩展
 
   **What to do**:
   - 在 `services/llmService.ts` 中添加模式状态管理：
@@ -891,7 +891,7 @@ Max Concurrent: 7 (Wave 1)
 
 ### Wave 2 — Phase 1 MVP (AI 简历生成)
 
-- [ ] 8. 三选一卡片式入口页（完整 UI + 动效）
+- [x] 8. 三选一卡片式入口页（完整 UI + 动效）
 
   **What to do**:
   - 完善 `pages/ResumeEntryPage.tsx`（Task 2 骨架基础上）：
@@ -973,7 +973,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add card-based entry selection page with hover effects`
   - Files: `pages/ResumeEntryPage.tsx`
 
-- [ ] 9. 模板选择器组件
+- [x] 9. 模板选择器组件
 
   **What to do**:
   - 创建 `components/TemplateSelector.tsx`：
@@ -1034,7 +1034,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add template selector with preview`
   - Files: `components/TemplateSelector.tsx`, `pages/ResumeGeneratePage.tsx`
 
-- [ ] 10. 对话式信息收集引擎（多轮动态提问）
+- [x] 10. 对话式信息收集引擎（多轮动态提问）
 
   **What to do**:
   - 完善 `pages/ResumeGeneratePage.tsx` 的核心对话逻辑：
@@ -1114,7 +1114,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add conversational info collection engine with multi-round dialog`
   - Files: `pages/ResumeGeneratePage.tsx`
 
-- [ ] 11. 实时简历渲染器（JSON→模板→预览）
+- [x] 11. 实时简历渲染器（JSON→模板→预览）
 
   **What to do**:
   - 创建 `components/ResumePreview.tsx`：
@@ -1178,7 +1178,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add real-time resume preview renderer`
   - Files: `components/ResumePreview.tsx`
 
-- [ ] 12. STAR/XYZ 自动重写 + 基础 ATS 评分引擎
+- [x] 12. STAR/XYZ 自动重写 + 基础 ATS 评分引擎
 
   **What to do**:
   - 创建 `server/scoringEngine.js`：
@@ -1250,7 +1250,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add STAR/XYZ rewriting engine and 5-dimension ATS scoring`
   - Files: `server/scoringEngine.js`, `server/server.js`, `server/agents.js`
 
-- [ ] 13. 简历导出服务（PDF + DOCX）
+- [x] 13. 简历导出服务（PDF + DOCX）
 
   **What to do**:
   - 创建 `services/exportService.ts`：
@@ -1315,7 +1315,7 @@ Max Concurrent: 7 (Wave 1)
 
 ### Wave 3 — Phase 2 (AI 简历优化 + 双模式)
 
-- [ ] 14. Upload → Parse → Render 优化流程页面
+- [x] 14. Upload → Parse → Render 优化流程页面
 
   **What to do**:
   - 实现 `pages/ResumeOptimizePage.tsx`：上传简历 → 调用 `/api/resume/upload` → 解析进度动画 → 右侧渲染解析结果
@@ -1394,7 +1394,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add upload→parse→render optimization flow`
   - Files: `pages/ResumeOptimizePage.tsx`
 
-- [ ] 15. 五维度评分报告组件
+- [x] 15. 五维度评分报告组件
 
   **What to do**:
   - 创建 `components/ScoreReport.tsx`：接收评分数据，渲染五维度评分报告
@@ -1559,7 +1559,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add item-by-item optimization interaction with accept/edit/skip`
   - Files: `pages/ResumeOptimizePage.tsx`, `components/SuggestionCard.tsx`
 
-- [ ] 17. Co-pilot / Auto-pilot 模式 Toggle + Toolbar
+- [x] 17. Co-pilot / Auto-pilot 模式 Toggle + Toolbar
 
   **What to do**:
   - 创建 `components/ModeToggle.tsx`：双模式切换组件（协作模式 ⟷ 自驾模式）
@@ -1631,7 +1631,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add co-pilot/auto-pilot mode toggle with confirmation`
   - Files: `components/ModeToggle.tsx`
 
-- [ ] 18. Auto-pilot 自动执行 + 修改日志
+- [x] 18. Auto-pilot 自动执行 + 修改日志
 
   **What to do**:
   - 扩展 T16 的逐条优化流程，在自驾模式下：
@@ -1707,7 +1707,7 @@ Max Concurrent: 7 (Wave 1)
   - Message: `feat(resume): add auto-pilot execution with modification log and undo`
   - Files: `components/ModificationLog.tsx`, `pages/ResumeOptimizePage.tsx`
 
-- [ ] 19. 智能模式推荐（连续同意触发）
+- [x] 19. 智能模式推荐（连续同意触发）
 
   **What to do**:
   - 在协作模式下，追踪用户连续"采纳修改"次数

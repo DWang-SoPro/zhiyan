@@ -4,6 +4,9 @@ export enum AgentId {
   RESUME_COACH = 'resume_coach',
   JOB_MATCHER = 'job_matcher',
   TREEHOLE_LISTENER = 'treehole_listener',
+  RESUME_GENERATOR = 'resume_generator',
+  RESUME_OPTIMIZER = 'resume_optimizer',
+  RESUME_DIAGNOSTICIAN = 'resume_diagnostician',
 }
 
 export interface Agent {
@@ -23,7 +26,9 @@ export interface ChatMessage {
   content: string;
   agentId?: AgentId; // Which agent generated this message
   timestamp: number;
-  suggestions?: string[]; // New: Contextual suggestions specific to this message
+  suggestions?: string[]; // Contextual suggestions specific to this message
+  suggestion?: string; // Single suggestion for resume optimization
+  autoApplied?: boolean; // Whether suggestion was auto-applied
 }
 
 export interface ChatSession {
@@ -117,3 +122,6 @@ export interface BackendResponse {
   searchParams?: { location: string; role: string }; // New: specific search command
   personaTags?: string[]; // New: updated user persona tags
 }
+
+// Resume Mode Types
+export type { ResumeMode } from './types/resume';

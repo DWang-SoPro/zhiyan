@@ -4,6 +4,10 @@ import { HashRouter as Router, Routes, Route, Link, useLocation } from 'react-ro
 import { LayoutDashboard, FileText, Briefcase, Coffee, Settings, User, Zap, Moon, Sun, X, Menu, LogOut } from 'lucide-react';
 import CareerChatPage from './pages/CareerChatPage';
 import ResumePage from './pages/ResumePage';
+import ResumeEntryPage from './pages/ResumeEntryPage';
+import ResumeGeneratePage from './pages/ResumeGeneratePage';
+import ResumeOptimizePage from './pages/ResumeOptimizePage';
+import ResumeDiagnosePage from './pages/ResumeDiagnosePage';
 import JobsPage from './pages/JobsPage';
 import TreeholePage from './pages/TreeholePage';
 import { UserProfileModal } from './components/UserProfileModal';
@@ -94,11 +98,11 @@ const MobileHeader = memo(({ onOpenProfile, onOpenSettings }: { onOpenProfile: (
                     <span>系统设置</span>
                 </button>
              </div>
-           )}
-       </div>
-    </div>
+            )}
+        </div>
+     </div>
   );
-};
+});
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -275,7 +279,10 @@ const App: React.FC = () => {
            <main className="flex-1 relative overflow-hidden pt-14 md:pt-0 bg-white dark:bg-[#09090b] transition-colors duration-300">
               <Routes>
                 <Route path="/" element={<CareerChatPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
-                <Route path="/resume" element={<ResumePage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
+                <Route path="/resume" element={<ResumeEntryPage />} />
+                <Route path="/resume/generate" element={<ResumeGeneratePage />} />
+                <Route path="/resume/optimize" element={<ResumeOptimizePage />} />
+                <Route path="/resume/diagnose" element={<ResumeDiagnosePage />} />
                 <Route path="/jobs" element={<JobsPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
                 <Route path="/treehole" element={<TreeholePage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
               </Routes>

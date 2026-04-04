@@ -2,7 +2,7 @@
 node_modules/
 package-lock.json
 yarn.lock
-pnpm-lock.yaml
+# pnpm-lock.yaml should NOT be ignored - it's needed for consistent installs
 
 # Build output
 dist/
@@ -49,3 +49,7 @@ coverage/
 .cache/
 temp/
 tmp/
+
+# Backup files
+*.bak
+postcss.config.js.bak

@@ -1,5 +1,6 @@
 
 import { ChatMessage, AgentId, BackendResponse, UserProfile, Job } from '../types';
+import { ResumeMode } from '../types/resume';
 import { INITIAL_LATEX, AGENTS_CONFIG, MOCK_JOBS } from '../constants';
 
 const LOCAL_API_BASE_URL = '/api';
@@ -25,6 +26,12 @@ interface AgentState {
   location?: string;
   role?: string;
   personaTags?: string[];
+  clientMemory?: {
+    resumeMode?: ResumeMode;
+    consecutiveAccepts?: number;
+    smartSwitchDismissals?: number;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 }
 
@@ -62,11 +69,14 @@ export const parseLatexToSummary = (latex: string): string => {
         .substring(0, 1000); 
 };
 
-export const DEFAULT_FANCY_PROMPTS = {
+export const DEFAULT_FANCY_PROMPTS: Record<string, string[]> = {
     [AgentId.CAREER_PLANNER]: ["🔮 预测2025红利赛道", "🗺️ 生成我的职业地图", "🛡️ 35岁危机破局", "💰 副业搞钱路子"],
     [AgentId.RESUME_COACH]: ["✨ 简历整容术", "🤖 ATS通过率检测", "📊 经历数据化改造", "✍️ 拯救流水账"],
     [AgentId.JOB_MATCHER]: ["💣 公司避雷查询", "🔍 挖掘隐形高薪岗", "🗣️ 高情商谈薪", "🆚 大厂vs独角兽"],
-    [AgentId.TREEHOLE_LISTENER]: ["🃏 抽张职场塔罗牌", "💊 只有更惨没有最惨", "🎭 模拟压力面试", "🔮 赛博算命"]
+    [AgentId.TREEHOLE_LISTENER]: ["🃏 抽张职场塔罗牌", "💊 只有更惨没有最惨", "🎭 模拟压力面试", "🔮 赛博算命"],
+    [AgentId.RESUME_GENERATOR]: ["一键生成简历"],
+    [AgentId.RESUME_OPTIMIZER]: ["优化排版"],
+    [AgentId.RESUME_DIAGNOSTICIAN]: ["深度诊断"],
 };
 
 export const getPersonalizedSuggestions = (profile: UserProfile, agentId: AgentId): string[] => {
@@ -273,12 +283,13 @@ export const sendMessageToBackend = async (
     messages: ChatMessage[], 
     agentId: AgentId, 
     contextData?: any,
-    onStreamUpdate?: (partialText: string) => void
+    onStreamUpdate?: (partialText: string) => void,
+    endpoint: string = '/chat'
 ): Promise<BackendResponse> => {
     let fullText = "";
 
     try {
-        const response = await fetch(`${LOCAL_API_BASE_URL}/chat`, {
+        const response = await fetch(`${LOCAL_API_BASE_URL}${endpoint}`, {
             method: "POST", headers: getHeaders(),
             body: JSON.stringify({ messages: messages.map(m=>({role:m.role, content:m.content})), agentId, contextData })
         });
@@ -405,3 +416,61 @@ export const saveJobFilters = async (criteria: JobFilterCriteria, personaTags?: 
     }
     return true;
 };
+
+// Resume mode state keys
+const RESUME_MODE_KEY = 'resumeMode';
+const CONSECUTIVE_ACCEPTS_KEY = 'consecutiveAccepts';
+const SMART_SWITCH_DISMISSALS_KEY = 'smartSwitchDismissals';
+
+// Get current resume mode
+export function getResumeMode(): ResumeMode {
+  const state = loadAgentState(AgentId.RESUME_COACH);
+  return (state?.clientMemory?.[RESUME_MODE_KEY] as ResumeMode) || 'copilot';
+}
+
+// Set resume mode
+export function setResumeMode(mode: ResumeMode): void {
+  const state = loadAgentState(AgentId.RESUME_COACH) || {};
+  if (!state.clientMemory) state.clientMemory = {};
+  state.clientMemory[RESUME_MODE_KEY] = mode;
+  saveAgentState(AgentId.RESUME_COACH, state);
+}
+
+// Get consecutive accepts count
+export function getConsecutiveAccepts(): number {
+  const state = loadAgentState(AgentId.RESUME_COACH);
+  return (state?.clientMemory?.[CONSECUTIVE_ACCEPTS_KEY] as number) || 0;
+}
+
+// Increment consecutive accepts
+export function incrementConsecutiveAccepts(): number {
+  const state = loadAgentState(AgentId.RESUME_COACH) || {};
+  if (!state.clientMemory) state.clientMemory = {};
+  const current = (state.clientMemory[CONSECUTIVE_ACCEPTS_KEY] as number) || 0;
+  state.clientMemory[CONSECUTIVE_ACCEPTS_KEY] = current + 1;
+  saveAgentState(AgentId.RESUME_COACH, state);
+  return current + 1;
+}
+
+// Reset consecutive accepts
+export function resetConsecutiveAccepts(): void {
+  const state = loadAgentState(AgentId.RESUME_COACH) || {};
+  if (!state.clientMemory) state.clientMemory = {};
+  state.clientMemory[CONSECUTIVE_ACCEPTS_KEY] = 0;
+  saveAgentState(AgentId.RESUME_COACH, state);
+}
+
+// Get smart switch dismissal count
+export function getSmartSwitchDismissals(): number {
+  const state = loadAgentState(AgentId.RESUME_COACH);
+  return (state?.clientMemory?.[SMART_SWITCH_DISMISSALS_KEY] as number) || 0;
+}
+
+// Dismiss smart switch (increment dismissal count)
+export function dismissSmartSwitch(): void {
+  const state = loadAgentState(AgentId.RESUME_COACH) || {};
+  if (!state.clientMemory) state.clientMemory = {};
+  const current = (state.clientMemory[SMART_SWITCH_DISMISSALS_KEY] as number) || 0;
+  state.clientMemory[SMART_SWITCH_DISMISSALS_KEY] = current + 1;
+  saveAgentState(AgentId.RESUME_COACH, state);
+}

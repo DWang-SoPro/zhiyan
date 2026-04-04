@@ -4,13 +4,17 @@
  * ============================================================
  */
 
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const multer = require('multer');
-const { handleChatRequest, updateUserProfile, getDynamicPrompts, updateJobFilters, searchJobs, getSession } = require('./api');
-require('dotenv').config();
+const { handleChatRequest, handleDiagnoseRequest, updateUserProfile, getDynamicPrompts, updateJobFilters, searchJobs, getSession } = require('./api');
+const { validateFile, parseResume } = require('./resumeParser');
+const { scoreResume } = require('./scoringEngine');
 
 const PORT = process.env.PORT || 3001;
 const app = express();
@@ -107,6 +111,24 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
 });
 
 /**
+ * 1.1 简历诊断接口 (Streaming Support)
+ */
+app.post('/api/resume/diagnose', chatLimiter, async (req, res) => {
+  try {
+    const { messages, agentId, contextData } = req.body;
+    console.log(`[Diagnose] Received request for agent: ${agentId}`);
+    if (!messages || !agentId) return res.status(400).json({ error: "Missing params" });
+    
+    await handleDiagnoseRequest(messages, agentId, contextData, req.sessionId, res);
+  } catch (error) {
+    console.error("[Diagnose] Error processing request:", error);
+    if (!res.headersSent) {
+        res.status(500).json({ error: error.message });
+    }
+  }
+});
+
+/**
  * 2. 获取动态提示词 (Prompt Helper)
  */
 app.post('/api/prompts', async (req, res) => {
@@ -196,6 +218,69 @@ if (process.env.NODE_ENV !== 'production') {
         }
     });
 }
+
+/**
+ * 7. 简历上传与解析
+ * Supports DOCX and PDF file parsing
+ */
+app.post('/api/resume/upload', upload.single('file'), async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: 'No file uploaded' });
+        }
+
+        const { buffer, originalname, size } = req.file;
+
+        // Check file size (10MB max)
+        if (size > 10 * 1024 * 1024) {
+            return res.status(413).json({ error: 'File too large (max 10MB)' });
+        }
+
+        // Validate file type using magic bytes
+        const validation = validateFile(buffer, originalname);
+        if (!validation.valid) {
+            return res.status(400).json({ error: validation.error });
+        }
+
+        console.log(`[Resume Upload] Processing ${originalname} (${validation.mimeType})`);
+
+        // Parse the resume
+        const result = await parseResume(buffer, validation.mimeType);
+
+        res.json({
+            success: true,
+            parsed: result,
+        });
+    } catch (error) {
+        console.error('[Resume Upload] Error:', error);
+        res.status(500).json({ error: error.message || 'Parse failed' });
+    }
+});
+
+/**
+ * 8. 简历评分接口 (Resume Scoring)
+ * Five-dimension scoring: ATS, Content, JobMatch, Structure, Language
+ * NOTE: Scores are estimates only, NOT from real ATS systems
+ */
+app.post('/api/resume/score', async (req, res) => {
+  try {
+    const { resumeData, jobDescription } = req.body;
+    
+    if (!resumeData) {
+      return res.status(400).json({ error: 'Missing resumeData' });
+    }
+    
+    const scores = scoreResume(resumeData, jobDescription);
+    
+    res.json({
+      success: true,
+      scores,
+    });
+  } catch (error) {
+    console.error('Scoring error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
 
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {

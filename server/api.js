@@ -75,6 +75,9 @@ function updateUserProfile(sessionId, profileData) {
 function getOptimalMaxTokens(agentId) {
     switch (agentId) {
         case 'resume_coach': return 4000;
+        case 'resume_generator': return 4096;
+        case 'resume_optimizer': return 4096;
+        case 'resume_diagnostician': return 8192;
         case 'career_planner': return 4096; 
         case 'treehole_listener': return 1024;
         default: return 2048;
@@ -84,6 +87,9 @@ function getOptimalMaxTokens(agentId) {
 function getOptimalTemperature(agentId) {
     switch (agentId) {
         case 'resume_coach': return 0.2;
+        case 'resume_generator': return 0.7;
+        case 'resume_optimizer': return 0.3;
+        case 'resume_diagnostician': return 0.2;
         case 'treehole_listener': return 1.3;
         default: return 1.0;
     }
@@ -256,7 +262,7 @@ async function handleChatRequest(messages, agentId, contextData, sessionId, res)
     }
 
     // Validate agentId
-    const validAgents = ['career_planner', 'resume_coach', 'job_matcher', 'treehole_listener'];
+    const validAgents = ['career_planner', 'resume_coach', 'job_matcher', 'treehole_listener', 'resume_generator', 'resume_optimizer', 'resume_diagnostician'];
     if (!validAgents.includes(agentId)) {
         res.status(400).json({ error: "Invalid agentId" });
         return;
@@ -298,6 +304,28 @@ async function handleChatRequest(messages, agentId, contextData, sessionId, res)
         if (agentId === 'job_matcher' && contextData.resumeContext) {
             systemPrompt += `\n\n[Resume Summary]\n${sanitizeInput(contextData.resumeContext)}`;
         }
+        
+        // Inject context for new resume agents
+        if (agentId.startsWith('resume_') && agentId !== 'resume_coach') {
+            // Inject ResumeData JSON
+            if (contextData.resumeData) {
+                const resumeDataStr = typeof contextData.resumeData === 'string' 
+                    ? contextData.resumeData 
+                    : JSON.stringify(contextData.resumeData, null, 2);
+                systemPrompt += `\n\n[Current Resume Data (JSON)]\n${sanitizeInput(resumeDataStr.substring(0, 8000))}`;
+            }
+            
+            // Inject Target Job Description
+            if (contextData.targetJobDescription) {
+                systemPrompt += `\n\n[Target Job Description]\n${sanitizeInput(contextData.targetJobDescription.substring(0, 5000))}`;
+            }
+            
+            // Inject Mode (copilot/autopilot)
+            if (contextData.mode) {
+                const mode = contextData.mode === 'autopilot' ? 'autopilot' : 'copilot';
+                systemPrompt += `\n\n[Current Mode]\n${mode.toUpperCase()} MODE - ${mode === 'autopilot' ? 'Apply changes automatically without user confirmation' : 'Show suggestions and wait for user confirmation before applying changes'}`;
+            }
+        }
     }
 
     // Sanitize user messages before sending to AI
@@ -325,6 +353,7 @@ async function searchJobs(location, role, personaTags, resumeSummary) { return [
 
 module.exports = { 
     handleChatRequest, 
+    handleDiagnoseRequest: handleChatRequest,
     updateUserProfile, 
     getDynamicPrompts, 
     updateJobFilters, 
