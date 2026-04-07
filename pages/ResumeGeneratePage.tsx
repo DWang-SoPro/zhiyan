@@ -1,60 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ChatPanel } from '../components/ChatPanel';
 import { TemplateSelector } from '../components/TemplateSelector';
 import { TEMPLATE_REGISTRY } from '../components/templates';
 import { ResumeData } from '../types/resume';
+import { ChatMessage } from '../types';
 import { AgentId } from '../types';
 import { ZoomIn, ZoomOut, RotateCcw, Download } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
+import { useResumeData } from '../hooks/useResumeData';
+import { useResumeVersions, VersionComparisonResult } from '../hooks/useResumeVersions';
+import { VersionManager } from '../components/VersionManager';
+import { VersionComparison } from '../components/VersionComparison';
+import { ResumeWizard, CompactProgress, CompletionBadge } from '../components/ResumeWizard';
+import { createConversationEngine, ConversationEngine, ConversationMessage } from '../services/conversationEngine';
 
-const MOCK_RESUME_DATA: ResumeData = {
-  meta: {
-    templateId: 'classic',
-    language: 'zh-CN',
-    version: 1,
-  },
-  personalInfo: {
-    name: '张三',
-    email: 'zhangsan@example.com',
-    phone: '13800138000',
-    location: '北京市',
-  },
-  summary: '资深前端开发工程师，拥有5年大型互联网项目经验。精通React、Vue等主流前端框架。',
-  sections: [
-    {
-      id: 'exp1',
-      type: 'experience',
-      title: '工作经历',
-      items: [
-        {
-          id: 'job1',
-          title: '前端开发专家',
-          subtitle: '某知名互联网公司',
-          dateRange: '2020.07 - 至今',
-          bullets: [
-            { id: 'b1', raw: '负责核心业务线前端架构设计与开发，带领5人团队完成多个重大项目交付。' },
-            { id: 'b2', raw: '主导前端性能优化，将首屏加载时间从3秒缩短至1秒，提升用户体验。' },
-          ]
-        }
-      ]
-    },
-    {
-      id: 'edu1',
-      type: 'education',
-      title: '教育经历',
-      items: [
-        {
-          id: 'sch1',
-          title: '计算机科学与技术',
-          subtitle: '北京大学 | 本科',
-          dateRange: '2016.09 - 2020.06',
-          bullets: []
-        }
-      ]
-    }
-  ]
-};
-
-const ResumePreview: React.FC<{ templateId: string; data: ResumeData }> = ({ templateId, data }) => {
+// 简历预览组件
+const ResumePreview: React.FC<{ 
+  templateId: string; 
+  data: ResumeData;
+  highlightKey?: string;
+}> = ({ templateId, data, highlightKey }) => {
   const [scale, setScale] = useState(0.85);
   const TemplateComponent = TEMPLATE_REGISTRY[templateId]?.component || TEMPLATE_REGISTRY['classic'].component;
 
@@ -68,6 +33,14 @@ const ResumePreview: React.FC<{ templateId: string; data: ResumeData }> = ({ tem
        <div className="h-12 bg-white dark:bg-[#27272a] border-b border-zinc-200 dark:border-black/50 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
           <div className="flex items-center gap-3">
              <span className="text-xs font-mono font-medium text-zinc-600 dark:text-neutral-400">preview.pdf</span>
+             {highlightKey && (
+               <span 
+                 key={highlightKey}
+                 className="text-[10px] px-2 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 rounded-full animate-pulse"
+               >
+                 updated
+               </span>
+             )}
           </div>
           <div className="flex items-center gap-2">
              <div className="flex items-center gap-1 mr-2 bg-slate-50 dark:bg-black/30 rounded-lg p-0.5 border border-slate-200 dark:border-white/5">
@@ -91,8 +64,8 @@ const ResumePreview: React.FC<{ templateId: string; data: ResumeData }> = ({ tem
        
        <div className="flex-1 overflow-auto flex justify-center py-8 bg-slate-200/50 dark:bg-[#323639]">
           <div style={{ width: `${210 * scale}mm`, minHeight: `${297 * scale}mm` }}>
-             <div className="bg-white text-black shadow-xl dark:shadow-2xl origin-top-left" style={{ transform: `scale(${scale})`, width: '210mm', minHeight: '297mm' }}>
-                <TemplateComponent data={data} scale={1} />
+             <div className="bg-white text-black shadow-xl dark:shadow-2xl origin-top-left transition-all duration-300" style={{ transform: `scale(${scale})`, width: '210mm', minHeight: '297mm' }}>
+                <TemplateComponent data={data} scale={1} language={data.meta.language} />
              </div>
           </div>
        </div>
@@ -101,33 +74,241 @@ const ResumePreview: React.FC<{ templateId: string; data: ResumeData }> = ({ tem
 };
 
 const ResumeGeneratePage: React.FC = () => {
-  const [selectedTemplate, setSelectedTemplate] = useState('classic');
-  const [messages, setMessages] = useState<any[]>([]);
+  const { language } = useLanguage();
+  const { 
+    data: resumeData, 
+    setData, 
+    updatePersonalInfo, 
+    updateSection, 
+    updateSummary,
+    addSection,
+    removeSection,
+    resetData,
+    updateLanguage,
+    isDirty,
+  } = useResumeData();
+  const {
+    versions,
+    saveVersion,
+    restoreVersion,
+    deleteVersion,
+    renameVersion,
+    compareVersions,
+  } = useResumeVersions();
+  
+  const [selectedTemplate, setSelectedTemplate] = useState(resumeData.meta.templateId || 'classic');
+  const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const [highlightKey, setHighlightKey] = useState<string | undefined>(undefined);
+  const [comparisonResult, setComparisonResult] = useState<VersionComparisonResult | null>(null);
+  const [engine, setEngine] = useState<ConversationEngine | null>(null);
+  const [isTyping, setIsTyping] = useState(false);
+  const [wizardSuggestions, setWizardSuggestions] = useState<string[]>([]);
+  const [isEngineInitialized, setIsEngineInitialized] = useState(false);
 
-  const handleSendMessage = (text: string) => {
-    setMessages(prev => [...prev, { id: Date.now().toString(), role: 'user', content: text, timestamp: Date.now() }]);
-  };
+  // 初始化对话引擎
+  useEffect(() => {
+    const newEngine = createConversationEngine(resumeData);
+    setEngine(newEngine);
+    
+    // 延迟初始化对话，确保UI已渲染
+    const timer = setTimeout(() => {
+      const initMessages = newEngine.initialize();
+      setMessages(initMessages);
+      setIsEngineInitialized(true);
+    }, 100);
+    
+    // 订阅引擎状态变化
+    const unsubscribe = newEngine.subscribe((state) => {
+      setWizardSuggestions(state.suggestions);
+    });
+    
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, []); // 只在组件挂载时初始化一次
+
+  // 监听语言变化，同步更新简历数据中的语言设置
+  useEffect(() => {
+    if (resumeData.meta.language !== language) {
+      updateLanguage(language);
+    }
+  }, [language, resumeData.meta.language, updateLanguage]);
+
+  // 监听简历数据变化，触发预览高亮动效
+  useEffect(() => {
+    if (isDirty) {
+      setHighlightKey(Date.now().toString());
+      // 清除高亮状态
+      const timer = setTimeout(() => setHighlightKey(undefined), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [resumeData, isDirty]);
+
+  // 使用 useMemo 优化预览性能
+  const previewData = useMemo(() => resumeData, [resumeData]);
+
+  // 处理发送消息 - 集成对话引擎
+  const handleSendMessage = useCallback((text: string) => {
+    if (!engine) return;
+    
+    // 立即显示用户消息
+    const userMessage: ConversationMessage = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: text,
+      type: 'user_input',
+      timestamp: Date.now(),
+    };
+    setMessages(prev => [...prev, userMessage]);
+    
+    // 显示思考状态
+    setIsTyping(true);
+    
+    // 使用 setTimeout 模拟 AI 处理延迟，提升用户体验
+    setTimeout(() => {
+      const responseMessages = engine.processInput(text);
+      setMessages(prev => [...prev, ...responseMessages]);
+      setIsTyping(false);
+    }, 300 + Math.random() * 400);
+  }, [engine]);
+
+  // 处理保存当前版本
+  const handleSaveVersion = useCallback(() => {
+    if (isDirty) {
+      saveVersion(resumeData, `版本 ${versions.length + 1}`);
+    }
+  }, [isDirty, resumeData, saveVersion, versions.length]);
+
+  // 处理恢复版本
+  const handleRestoreVersion = useCallback((versionId: string) => {
+    const restoredData = restoreVersion(versionId);
+    if (restoredData) {
+      setData(restoredData);
+      setSelectedTemplate(restoredData.meta.templateId || 'classic');
+    }
+  }, [restoreVersion, setData]);
+
+  // 处理对比版本
+  const handleCompareVersions = useCallback((versionAId: string, versionBId: string) => {
+    const result = compareVersions(versionAId, versionBId);
+    if (result) {
+      setComparisonResult(result);
+    }
+  }, [compareVersions]);
+
+  // 关闭对比视图
+  const handleCloseComparison = useCallback(() => {
+    setComparisonResult(null);
+  }, []);
+
+  // 处理模板切换
+  const handleTemplateChange = useCallback((templateId: string) => {
+    setSelectedTemplate(templateId);
+    // 同步更新 resumeData 中的模板设置
+    setData({
+      ...resumeData,
+      meta: { ...resumeData.meta, templateId }
+    });
+  }, [resumeData, setData]);
+
+  // 将消息转换为 ChatPanel 需要的格式
+  const chatMessages: ChatMessage[] = useMemo(() => {
+    return messages.map(msg => ({
+      id: msg.id,
+      role: msg.role === 'user' ? 'user' : 'assistant',
+      content: msg.content,
+      timestamp: msg.timestamp,
+      suggestions: msg.type === 'question' ? wizardSuggestions : undefined,
+    }));
+  }, [messages, wizardSuggestions]);
+
+  // 简历操作 API - 为对话引擎预留
+  const resumeOperations = useMemo(() => ({
+    updatePersonalInfo,
+    updateSection,
+    updateSummary,
+    addSection,
+    removeSection,
+    resetData,
+    getCurrentData: () => resumeData,
+  }), [updatePersonalInfo, updateSection, updateSummary, addSection, removeSection, resetData, resumeData]);
 
   return (
-    <ChatPanel
-      messages={messages}
-      activeAgentId={AgentId.RESUME_GENERATOR}
-      onSendMessage={handleSendMessage}
-      onSwitchAgent={() => {}}
-      rightContent={
-        <ResumePreview 
-          templateId={selectedTemplate}
-          data={MOCK_RESUME_DATA}
+    <>
+      <ChatPanel
+        messages={chatMessages}
+        activeAgentId={AgentId.RESUME_GENERATOR}
+        onSendMessage={handleSendMessage}
+        onSwitchAgent={() => {}}
+        isTyping={isTyping}
+        suggestions={wizardSuggestions}
+        placeholder="输入消息，或选择上方快捷选项..."
+        mode="copilot"
+        onModeChange={(mode) => console.log('Mode changed:', mode)}
+        rightContent={
+          <div className="h-full flex flex-col">
+            {/* ResumeWizard 悬浮面板 */}
+            {engine && isEngineInitialized && (
+              <div className="shrink-0 z-10">
+                <ResumeWizard
+                  engine={engine}
+                  onMessage={(msgs) => {
+                    setMessages(prev => [...prev, ...msgs]);
+                  }}
+                  onResumeUpdate={(data) => {
+                    setData(data);
+                  }}
+                  className="m-4"
+                />
+              </div>
+            )}
+            <div className="flex-1 min-h-0">
+              <ResumePreview 
+                templateId={selectedTemplate}
+                data={previewData}
+                highlightKey={highlightKey}
+              />
+            </div>
+          </div>
+        }
+        leftTopContent={
+          <div className="space-y-4">
+            {/* 简历向导进度 */}
+            {engine && (
+              <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/10 p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-semibold">简历向导</span>
+                  <CompletionBadge engine={engine} />
+                </div>
+                <CompactProgress engine={engine} />
+              </div>
+            )}
+            <TemplateSelector
+              selected={selectedTemplate}
+              onSelect={handleTemplateChange}
+            />
+            <VersionManager
+              versions={versions}
+              onSaveCurrent={handleSaveVersion}
+              onRestore={handleRestoreVersion}
+              onDelete={deleteVersion}
+              onRename={renameVersion}
+              onCompare={handleCompareVersions}
+              isDirty={isDirty}
+            />
+          </div>
+        }
+      />
+      
+      {/* 版本对比弹窗 */}
+      {comparisonResult && (
+        <VersionComparison
+          comparison={comparisonResult}
+          onClose={handleCloseComparison}
         />
-      }
-      leftTopContent={
-        <TemplateSelector
-          selected={selectedTemplate}
-          onSelect={setSelectedTemplate}
-          className="mb-4"
-        />
-      }
-    />
+      )}
+    </>
   );
 };
 

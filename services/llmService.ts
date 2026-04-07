@@ -474,3 +474,50 @@ export function dismissSmartSwitch(): void {
   state.clientMemory[SMART_SWITCH_DISMISSALS_KEY] = current + 1;
   saveAgentState(AgentId.RESUME_COACH, state);
 }
+
+export async function recommendResumeFeature(description: string): Promise<'generate' | 'optimize' | 'diagnose' | null> {
+  try {
+    const messages: ChatMessage[] = [
+      {
+        id: 'system',
+        role: 'system',
+        content: `你是一个智能简历功能推荐助手。根据用户的描述，从以下三个功能中推荐最合适的一个：
+1. generate (生成简历): 适合没有简历、从零开始、不知道怎么写、应届生初次写简历等情况。
+2. optimize (优化简历): 适合已有简历但觉得自己写得不好、想排版、想润色经历等情况。
+3. diagnose (诊断简历): 适合已有简历并针对特定JD或目标岗位进行评估、想知道匹配度等情况。
+
+请仅回复 "generate", "optimize", 或 "diagnose" 这三个英文单词之一，不要有任何其他字符或标点。`,
+        timestamp: Date.now()
+      },
+      {
+        id: 'user',
+        role: 'user',
+        content: description,
+        timestamp: Date.now()
+      }
+    ];
+
+    const response = await fetch(`${LOCAL_API_BASE_URL}/chat`, {
+      method: "POST",
+      headers: getHeaders(),
+      body: JSON.stringify({ messages, agentId: AgentId.RESUME_COACH })
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const reply = data.reply?.trim().toLowerCase() || '';
+      
+      if (reply.includes('generate')) return 'generate';
+      if (reply.includes('optimize')) return 'optimize';
+      if (reply.includes('diagnose')) return 'diagnose';
+    }
+  } catch (error) {
+    console.error("[recommendResumeFeature] API call failed:", error);
+  }
+  
+  // 默认推荐功能
+  if (description.includes('没有') || description.includes('零') || description.includes('刚毕业')) return 'generate';
+  if (description.includes('职位') || description.includes('岗位') || description.includes('投递')) return 'diagnose';
+  return 'optimize';
+}
+

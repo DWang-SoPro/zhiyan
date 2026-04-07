@@ -1,17 +1,27 @@
-import React, { useState } from 'react';
-import { FileText, Briefcase, ChevronRight, Stethoscope, Loader2, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { FileText, Briefcase, ChevronRight, Stethoscope, Loader2, CheckCircle2, AlertCircle, Sparkles, LayoutDashboard, AlignLeft } from 'lucide-react';
 import { FileUpload } from '../components/shared/FileUpload';
 import { sendMessageToBackend } from '../services/llmService';
 import { AgentId } from '../types';
 import Markdown from 'react-markdown';
+import DiagnosisDashboard from '../components/diagnosis/DiagnosisDashboard';
+import { parseDiagnosisResult } from '../services/diagnosisParser';
+import { useNavigate } from 'react-router-dom';
 
 const ResumeDiagnosePage: React.FC = () => {
+  const navigate = useNavigate();
   const [step, setStep] = useState<1 | 2>(1);
   const [file, setFile] = useState<File | null>(null);
   const [jdText, setJdText] = useState('');
   const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [result, setResult] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'visual' | 'text'>('visual');
+
+  const diagnosisResult = useMemo(() => {
+    if (!result) return null;
+    return parseDiagnosisResult(result);
+  }, [result]);
 
   const handleUpload = (uploadedFile: File) => {
     setFile(uploadedFile);
@@ -86,17 +96,55 @@ const ResumeDiagnosePage: React.FC = () => {
       </div>
 
       {result ? (
-        <div className="bg-white dark:bg-surface border border-zinc-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
-          <h3 className="text-lg font-bold text-zinc-900 dark:text-white mb-4 flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-            诊断结果
-          </h3>
-          <div className="prose dark:prose-invert max-w-none text-zinc-700 dark:text-zinc-300">
-            <Markdown>{result}</Markdown>
+        <div className="bg-white dark:bg-surface border border-zinc-200 dark:border-white/10 rounded-2xl p-6 shadow-sm w-full">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+              诊断结果
+            </h3>
+            
+            <div className="flex bg-zinc-100 dark:bg-zinc-800/50 p-1 rounded-xl">
+              <button
+                onClick={() => setViewMode('visual')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  viewMode === 'visual'
+                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-300'
+                }`}
+              >
+                <LayoutDashboard size={16} />
+                可视化仪表盘
+              </button>
+              <button
+                onClick={() => setViewMode('text')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  viewMode === 'text'
+                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-300'
+                }`}
+              >
+                <AlignLeft size={16} />
+                详细报告
+              </button>
+            </div>
           </div>
+
+          <div className="mt-4">
+            {viewMode === 'visual' && diagnosisResult ? (
+              <DiagnosisDashboard 
+                diagnosis={diagnosisResult} 
+                onOptimize={() => navigate('/resume/optimize', { state: { rawReport: result, jdText } })}
+              />
+            ) : (
+              <div className="prose dark:prose-invert max-w-none text-zinc-700 dark:text-zinc-300">
+                <Markdown>{result}</Markdown>
+              </div>
+            )}
+          </div>
+
           {!isDiagnosing && (
             <button
-              onClick={() => { setResult(''); setStep(1); setFile(null); setJdText(''); }}
+              onClick={() => { setResult(''); setStep(1); setFile(null); setJdText(''); setViewMode('visual'); }}
               className="mt-8 w-full py-3 px-4 bg-zinc-100 hover:bg-zinc-200 dark:bg-white/5 dark:hover:bg-white/10 text-zinc-900 dark:text-white rounded-xl transition-colors font-medium"
             >
               重新诊断

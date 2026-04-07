@@ -208,6 +208,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
               data={data}
               scale={1}
               highlightSection={highlightSection}
+              language={data.meta.language}
             />
           </div>
         </div>

@@ -6,6 +6,7 @@ export interface TemplateProps {
   scale?: number;
   highlightSection?: string | null;
   primaryColor?: string;
+  language?: 'zh-CN' | 'en-US';
 }
 
 export const A4Container: React.FC<{ 

@@ -13,6 +13,7 @@ import {
 import { AgentId, ChatMessage } from '../types';
 import { ResumeMode } from '../types/resume';
 import { ModeToggle } from './ModeToggle';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { AGENTS_CONFIG } from '../constants';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { fetchDynamicPrompts } from '../services/llmService';
@@ -106,7 +107,7 @@ const MarkdownLite = ({ content }: { content: string }) => {
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          code({ node, className, children, ...props }: { node?: unknown; className?: string; children?: React.ReactNode; [key: string]: unknown }) {
+          code({ node, className, children, ...props }: any) {
             const match = /language-(\w+)/.exec(className || '');
             const lang = match ? match[1] : '';
             const codeString = String(children).replace(/\n$/, '');
@@ -139,16 +140,16 @@ const MarkdownLite = ({ content }: { content: string }) => {
               </code>
             );
           },
-          pre: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-          h1: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <h1 className="text-lg font-bold text-black dark:text-white mt-4 mb-2" {...props} />,
-          h2: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <h2 className="text-base font-bold text-black dark:text-white mt-3 mb-2" {...props} />,
-          h3: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <h3 className="text-sm font-bold text-black dark:text-white mt-2 mb-1" {...props} />,
-          ul: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <ul className="list-disc list-inside space-y-1 my-2" {...props} />,
-          ol: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <ol className="list-decimal list-inside space-y-1 my-2" {...props} />,
-          li: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <li className="ml-1" {...props} />,
-          p: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <p className="min-h-[1.5em] my-1" {...props} />,
-          strong: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <strong className="font-bold text-black dark:text-white" {...props} />,
-          em: ({node, ...props}: { node?: unknown;[key: string]: unknown }) => <em className="italic text-zinc-600 dark:text-zinc-400" {...props} />,
+          pre: ({ children }: any) => <>{children}</>,
+          h1: ({node, ...props}: any) => <h1 className="text-lg font-bold text-black dark:text-white mt-4 mb-2" {...props} />,
+          h2: ({node, ...props}: any) => <h2 className="text-base font-bold text-black dark:text-white mt-3 mb-2" {...props} />,
+          h3: ({node, ...props}: any) => <h3 className="text-sm font-bold text-black dark:text-white mt-2 mb-1" {...props} />,
+          ul: ({node, ...props}: any) => <ul className="list-disc list-inside space-y-1 my-2" {...props} />,
+          ol: ({node, ...props}: any) => <ol className="list-decimal list-inside space-y-1 my-2" {...props} />,
+          li: ({node, ...props}: any) => <li className="ml-1" {...props} />,
+          p: ({node, ...props}: any) => <p className="min-h-[1.5em] my-1" {...props} />,
+          strong: ({node, ...props}: any) => <strong className="font-bold text-black dark:text-white" {...props} />,
+          em: ({node, ...props}: any) => <em className="italic text-zinc-600 dark:text-zinc-400" {...props} />,
         }}
       >
         {content}
@@ -289,12 +290,15 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           
           {/* Toolbar with Mode Toggle */}
           {onModeChange && (
-            <div className="flex items-center justify-between p-4 border-b border-zinc-100 dark:border-white/5">
+            <div className="flex items-center justify-between p-4 border-b border-zinc-100 dark:border-white/5 bg-white dark:bg-black relative z-10 shadow-sm">
               <div className="flex items-center gap-4">
                 <ModeToggle
                   mode={mode || 'copilot'}
                   onChange={onModeChange}
                 />
+              </div>
+              <div className="flex items-center gap-2">
+                <LanguageSwitcher />
               </div>
             </div>
           )}

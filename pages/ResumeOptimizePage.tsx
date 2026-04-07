@@ -21,6 +21,7 @@ import { ResumePreview } from '../components/ResumePreview';
 import { ModeToggle } from '../components/ModeToggle';
 import { FileUpload } from '../components/shared/FileUpload';
 import { exportResume } from '../services/exportService';
+import { useLanguage } from '../hooks/useLanguage';
 
 // Mock sample suggestions for development
 const MOCK_SUGGESTIONS: OptimizationSuggestion[] = [
@@ -189,6 +190,8 @@ const MOCK_SCORES: ResumeScore = {
 type ProgressStep = 'upload' | 'score' | 'optimizing' | 'summary';
 
 const ResumeOptimizePage: React.FC = () => {
+  const { language } = useLanguage();
+
   // Mode state
   const [mode, setMode] = useState<ResumeMode>(() => getResumeMode());
   
@@ -202,6 +205,19 @@ const ResumeOptimizePage: React.FC = () => {
   // Resume data state
   const [resumeData, setResumeData] = useState<ResumeData | null>(null);
   const [scores, setScores] = useState<ResumeScore | null>(null);
+
+  // Sync language with resumeData
+  useEffect(() => {
+    if (resumeData && resumeData.meta.language !== language) {
+      setResumeData(prev => prev ? {
+        ...prev,
+        meta: {
+          ...prev.meta,
+          language
+        }
+      } : null);
+    }
+  }, [language, resumeData?.meta.language]);
   
   // Optimization state
   const [suggestions, setSuggestions] = useState<OptimizationSuggestion[]>([]);
