@@ -7,6 +7,7 @@ import Markdown from 'react-markdown';
 import DiagnosisDashboard from '../components/diagnosis/DiagnosisDashboard';
 import { parseDiagnosisResult } from '../services/diagnosisParser';
 import { useNavigate } from 'react-router-dom';
+import { trackFeatureUse } from '../services/analyticsService';
 
 const ResumeDiagnosePage: React.FC = () => {
   const navigate = useNavigate();
@@ -34,6 +35,7 @@ const ResumeDiagnosePage: React.FC = () => {
       return;
     }
 
+    trackFeatureUse('diagnose');
     setIsDiagnosing(true);
     setError(null);
     setResult('');

@@ -1,7 +1,9 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
 import { TEMPLATE_REGISTRY, TemplateRegistryEntry } from './templates';
 import { ResumeData } from '../types/resume';
+import { getRecommendedTemplatesForIndustry, getIndustryName } from '../config/industries';
+import { trackTemplateUse } from '../services/analyticsService';
 
 const MOCK_RESUME_DATA: ResumeData = {
   meta: {
@@ -55,25 +57,48 @@ interface TemplateSelectorProps {
   selected: string;
   onSelect: (templateId: string) => void;
   className?: string;
+  /** Current industry ID for showing recommendations */
+  industryId?: string;
+  /** Allow manual industry override */
+  onIndustryChange?: (industryId: string) => void;
 }
 
 export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
   selected,
   onSelect,
   className = '',
+  industryId,
+  onIndustryChange,
 }) => {
   const templates = Object.values(TEMPLATE_REGISTRY);
+  const recommendedTemplateIds = industryId 
+    ? getRecommendedTemplatesForIndustry(industryId) 
+    : [];
+  const industryName = industryId ? getIndustryName(industryId, 'zh') : null;
   
   return (
     <div className={className}>
-      <h3 className="text-lg font-semibold mb-4 text-zinc-900 dark:text-zinc-100">选择模板</h3>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">选择模板</h3>
+        {industryName && (
+          <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-700 bg-blue-100 dark:text-blue-300 dark:bg-blue-900/30 rounded-full">
+            <Sparkles className="w-3 h-3" />
+            {industryName}行业推荐
+          </span>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-4">
         {templates.map((template) => (
           <TemplateCard
             key={template.id}
             template={template}
             isSelected={selected === template.id}
-            onClick={() => onSelect(template.id)}
+            onClick={() => {
+              trackTemplateUse(template.id);
+              onSelect(template.id);
+            }}
+            isRecommended={recommendedTemplateIds.includes(template.id as any)}
+            industryName={industryName}
           />
         ))}
       </div>
@@ -86,7 +111,9 @@ const TemplateCard: React.FC<{
   template: TemplateRegistryEntry;
   isSelected: boolean;
   onClick: () => void;
-}> = ({ template, isSelected, onClick }) => {
+  isRecommended?: boolean;
+  industryName?: string | null;
+}> = ({ template, isSelected, onClick, isRecommended, industryName }) => {
   return (
     <button
       onClick={onClick}
@@ -94,7 +121,9 @@ const TemplateCard: React.FC<{
         relative rounded-xl border-2 p-4 transition-all text-left flex flex-col
         ${isSelected 
           ? 'border-blue-500 bg-blue-500/10' 
-          : 'border-zinc-200 dark:border-white/10 hover:border-zinc-300 dark:hover:border-zinc-700'
+          : isRecommended
+            ? 'border-amber-400 dark:border-amber-500 hover:border-amber-500 dark:hover:border-amber-400'
+            : 'border-zinc-200 dark:border-white/10 hover:border-zinc-300 dark:hover:border-zinc-700'
         }
       `}
     >
@@ -102,6 +131,16 @@ const TemplateCard: React.FC<{
       {isSelected && (
         <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center z-10">
           <Check className="w-4 h-4 text-white" />
+        </div>
+      )}
+      
+      {/* Industry recommendation badge */}
+      {isRecommended && !isSelected && industryName && (
+        <div className="absolute top-2 right-2 z-10">
+          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 bg-amber-100 dark:text-amber-200 dark:bg-amber-900/50 rounded">
+            <Sparkles className="w-2.5 h-2.5" />
+            推荐
+          </span>
         </div>
       )}
       

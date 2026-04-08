@@ -5,8 +5,10 @@ import ModernTemplate from './ModernTemplate';
 import TwoColumnTemplate from './TwoColumnTemplate';
 import AcademicTemplate from './AcademicTemplate';
 
+export type TemplateId = 'classic' | 'modern' | 'twocolumn' | 'academic';
+
 export interface TemplateRegistryEntry {
-  id: string;
+  id: TemplateId;
   name: string;
   description: string;
   component: ComponentType<TemplateProps>;
@@ -14,7 +16,7 @@ export interface TemplateRegistryEntry {
   recommendedFor?: string[];
 }
 
-export const TEMPLATE_REGISTRY: Record<string, TemplateRegistryEntry> = {
+export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateRegistryEntry> = {
   classic: {
     id: 'classic',
     name: '经典专业',

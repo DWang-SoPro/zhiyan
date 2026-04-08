@@ -1,4 +1,14 @@
 import { ResumeData, DiagnosisResult } from '../types/resume';
+import { saveVersion } from './versionService';
+
+// Auto-save version before export
+function autoSaveVersion(resumeData: ResumeData, format: 'pdf' | 'docx'): void {
+  try {
+    saveVersion(resumeData, `导出 ${format.toUpperCase()} 前自动保存`);
+  } catch (e) {
+    console.warn('Failed to auto-save version before export:', e);
+  }
+}
 
 // PDF Export using html2pdf.js (CDN)
 export async function exportToPdf(
@@ -156,6 +166,9 @@ export async function exportResume(
   onProgress?.(0);
   
   try {
+    // Auto-save version before export
+    autoSaveVersion(resumeData, format);
+    
     if (format === 'pdf') {
       onProgress?.(50);
       await exportToPdf(resumeData, templateId);

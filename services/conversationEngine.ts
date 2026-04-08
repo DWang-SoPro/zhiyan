@@ -4,6 +4,7 @@
  */
 
 import { ResumeData, ResumeSection, ResumeItem, PersonalInfo } from '../types/resume';
+import { detectIndustry, IndustryConfig } from '../config/industries';
 
 // ============ 类型定义 ============
 
@@ -836,6 +837,14 @@ export class ConversationEngine {
         ...resumeData.personalInfo,
         [key]: value,
       };
+
+      // 当目标职位被设置时，自动检测行业
+      if (key === 'targetPosition' && typeof value === 'string' && value.trim() !== '') {
+        const detectedIndustry = detectIndustry(value);
+        if (detectedIndustry) {
+          resumeData.meta.targetIndustry = detectedIndustry.id;
+        }
+      }
     }
 
     // 处理其他字段(通过sections)

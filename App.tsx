@@ -5,6 +5,7 @@ import { LayoutDashboard, FileText, Briefcase, Coffee, Settings, User, Zap, Moon
 import CareerChatPage from './pages/CareerChatPage';
 import ResumePage from './pages/ResumePage';
 import ResumeEntryPage from './pages/ResumeEntryPage';
+import ResumeAnalyticsPage from './pages/ResumeAnalyticsPage';
 import ResumeGeneratePage from './pages/ResumeGeneratePage';
 import ResumeOptimizePage from './pages/ResumeOptimizePage';
 import ResumeDiagnosePage from './pages/ResumeDiagnosePage';
@@ -13,6 +14,7 @@ import TreeholePage from './pages/TreeholePage';
 import { UserProfileModal } from './components/UserProfileModal';
 import { Logo } from './components/Logo';
 import { getUserProfile } from './services/llmService';
+import { I18nProvider } from './i18n';
 
 // --- Components ---
 
@@ -231,78 +233,81 @@ const App: React.FC = () => {
   };
 
   return (
-    <Router>
-      <div className="flex h-screen w-screen bg-zinc-50 dark:bg-black text-zinc-900 dark:text-neutral-200 overflow-hidden font-sans transition-colors duration-300">
-        
-        {/* Left Sidebar (Desktop Only) */}
-        <aside className="hidden md:flex flex-col w-64 h-full border-r border-zinc-200 dark:border-white/5 bg-white dark:bg-black z-50 shrink-0 p-5 transition-colors duration-300 relative">
-          {/* Logo */}
-          <div className="mb-10 pl-2 pt-2">
-            <Link to="/" className="flex items-center gap-3 group w-fit">
-              <Logo className="w-8 h-8 text-black dark:text-white" />
-              <span className="font-bold tracking-tight text-zinc-900 dark:text-white text-xl">职言</span>
-            </Link>
+    <I18nProvider>
+      <Router>
+        <div className="flex h-screen w-screen bg-zinc-50 dark:bg-black text-zinc-900 dark:text-neutral-200 overflow-hidden font-sans transition-colors duration-300">
+          
+          {/* Left Sidebar (Desktop Only) */}
+          <aside className="hidden md:flex flex-col w-64 h-full border-r border-zinc-200 dark:border-white/5 bg-white dark:bg-black z-50 shrink-0 p-5 transition-colors duration-300 relative">
+            {/* Logo */}
+            <div className="mb-10 pl-2 pt-2">
+              <Link to="/" className="flex items-center gap-3 group w-fit">
+                <Logo className="w-8 h-8 text-black dark:text-white" />
+                <span className="font-bold tracking-tight text-zinc-900 dark:text-white text-xl">职言</span>
+              </Link>
+            </div>
+
+            {/* Navigation */}
+            <nav className="flex-1 flex flex-col gap-1">
+               <div className="text-[11px] font-bold text-zinc-400 dark:text-neutral-600 uppercase tracking-widest px-3 mb-2 font-mono">Tools</div>
+               <SidebarItem to="/" label="职业规划" icon={LayoutDashboard} />
+               <SidebarItem to="/resume" label="简历工坊" icon={FileText} />
+               <SidebarItem to="/jobs" label="机会矩阵" icon={Briefcase} />
+               <SidebarItem to="/treehole" label="树洞时刻" icon={Coffee} />
+            </nav>
+
+            {/* Bottom Actions */}
+            <div className="mt-auto pt-6 border-t border-zinc-100 dark:border-white/5 flex flex-col gap-2">
+               <button 
+                  onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left w-full group ${isSettingsOpen ? 'bg-zinc-100 dark:bg-white/10 text-black dark:text-white' : 'text-zinc-500 hover:text-black hover:bg-zinc-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/5'}`}
+               >
+                  <Settings size={20} className={`transition-transform duration-500 ${isSettingsOpen ? 'rotate-90' : 'group-hover:rotate-90'}`} />
+                  <span className="text-[14px]">设置</span>
+               </button>
+               
+               <button onClick={() => setIsProfileOpen(true)} className="flex items-center gap-3 p-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 dark:bg-white/5 dark:hover:bg-white/10 dark:border-white/5 dark:hover:border-white/20 transition-all group mt-2">
+                  <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-emerald-500 to-cyan-500 shadow-inner group-hover:scale-105 transition-transform flex items-center justify-center text-white font-bold text-xs">ME</div>
+                  <div className="flex flex-col items-start">
+                     <span className="text-[14px] font-medium text-zinc-800 dark:text-neutral-200 group-hover:text-black dark:group-hover:text-white">我的档案</span>
+                     <span className="text-[11px] text-zinc-500 dark:text-neutral-500">Free Plan</span>
+                  </div>
+               </button>
+            </div>
+          </aside>
+
+          {/* Right Content */}
+          <div className="flex-1 flex flex-col h-full relative min-w-0">
+             <MobileHeader onOpenProfile={() => setIsProfileOpen(true)} onOpenSettings={() => setIsSettingsOpen(!isSettingsOpen)} />
+             <main className="flex-1 relative overflow-hidden pt-14 md:pt-0 bg-white dark:bg-[#09090b] transition-colors duration-300">
+                <Routes>
+                  <Route path="/" element={<CareerChatPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
+                  <Route path="/resume" element={<ResumeEntryPage />} />
+                  <Route path="/resume/analytics" element={<ResumeAnalyticsPage />} />
+                  <Route path="/resume/generate" element={<ResumeGeneratePage />} />
+                  <Route path="/resume/optimize" element={<ResumeOptimizePage />} />
+                  <Route path="/resume/diagnose" element={<ResumeDiagnosePage />} />
+                  <Route path="/jobs" element={<JobsPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
+                  <Route path="/treehole" element={<TreeholePage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
+                </Routes>
+             </main>
           </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 flex flex-col gap-1">
-             <div className="text-[11px] font-bold text-zinc-400 dark:text-neutral-600 uppercase tracking-widest px-3 mb-2 font-mono">Tools</div>
-             <SidebarItem to="/" label="职业规划" icon={LayoutDashboard} />
-             <SidebarItem to="/resume" label="简历工坊" icon={FileText} />
-             <SidebarItem to="/jobs" label="机会矩阵" icon={Briefcase} />
-             <SidebarItem to="/treehole" label="树洞时刻" icon={Coffee} />
-          </nav>
-
-          {/* Bottom Actions */}
-          <div className="mt-auto pt-6 border-t border-zinc-100 dark:border-white/5 flex flex-col gap-2">
-             <button 
-                onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left w-full group ${isSettingsOpen ? 'bg-zinc-100 dark:bg-white/10 text-black dark:text-white' : 'text-zinc-500 hover:text-black hover:bg-zinc-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/5'}`}
-             >
-                <Settings size={20} className={`transition-transform duration-500 ${isSettingsOpen ? 'rotate-90' : 'group-hover:rotate-90'}`} />
-                <span className="text-[14px]">设置</span>
-             </button>
-             
-             <button onClick={() => setIsProfileOpen(true)} className="flex items-center gap-3 p-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 dark:bg-white/5 dark:hover:bg-white/10 dark:border-white/5 dark:hover:border-white/20 transition-all group mt-2">
-                <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-emerald-500 to-cyan-500 shadow-inner group-hover:scale-105 transition-transform flex items-center justify-center text-white font-bold text-xs">ME</div>
-                <div className="flex flex-col items-start">
-                   <span className="text-[14px] font-medium text-zinc-800 dark:text-neutral-200 group-hover:text-black dark:group-hover:text-white">我的档案</span>
-                   <span className="text-[11px] text-zinc-500 dark:text-neutral-500">Free Plan</span>
-                </div>
-             </button>
-          </div>
-        </aside>
-
-        {/* Right Content */}
-        <div className="flex-1 flex flex-col h-full relative min-w-0">
-           <MobileHeader onOpenProfile={() => setIsProfileOpen(true)} onOpenSettings={() => setIsSettingsOpen(!isSettingsOpen)} />
-           <main className="flex-1 relative overflow-hidden pt-14 md:pt-0 bg-white dark:bg-[#09090b] transition-colors duration-300">
-              <Routes>
-                <Route path="/" element={<CareerChatPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
-                <Route path="/resume" element={<ResumeEntryPage />} />
-                <Route path="/resume/generate" element={<ResumeGeneratePage />} />
-                <Route path="/resume/optimize" element={<ResumeOptimizePage />} />
-                <Route path="/resume/diagnose" element={<ResumeDiagnosePage />} />
-                <Route path="/jobs" element={<JobsPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
-                <Route path="/treehole" element={<TreeholePage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
-              </Routes>
-           </main>
+          
+          {/* Modals */}
+          <UserProfileModal 
+              isOpen={isProfileOpen} 
+              onClose={handleCloseProfile} 
+              isForceRequired={isProfileRequired}
+          />
+          <SettingsModal 
+              isOpen={isSettingsOpen}
+              onClose={() => setIsSettingsOpen(false)}
+              theme={theme} setTheme={setTheme}
+              showPromptHelper={showPromptHelper} setShowPromptHelper={setShowPromptHelper}
+          />
         </div>
-        
-        {/* Modals */}
-        <UserProfileModal 
-            isOpen={isProfileOpen} 
-            onClose={handleCloseProfile} 
-            isForceRequired={isProfileRequired}
-        />
-        <SettingsModal 
-            isOpen={isSettingsOpen}
-            onClose={() => setIsSettingsOpen(false)}
-            theme={theme} setTheme={setTheme}
-            showPromptHelper={showPromptHelper} setShowPromptHelper={setShowPromptHelper}
-        />
-      </div>
-    </Router>
+      </Router>
+    </I18nProvider>
   );
 };
 

@@ -3,6 +3,7 @@ import { Download, Eye, Loader2, ZoomIn, ZoomOut, RotateCcw, FileText } from 'lu
 import { ResumeData } from '../types/resume';
 import { exportResume } from '../services/exportService';
 import { TEMPLATE_REGISTRY } from './templates';
+import { trackExport } from '../services/analyticsService';
 
 interface ResumePreviewProps {
   data: ResumeData;
@@ -28,7 +29,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   const contentRef = useRef<HTMLDivElement>(null);
 
   // Get the template component
-  const TemplateComponent = TEMPLATE_REGISTRY[templateId]?.component || TEMPLATE_REGISTRY.classic.component;
+  const TemplateComponent = TEMPLATE_REGISTRY[templateId as keyof typeof TEMPLATE_REGISTRY]?.component || TEMPLATE_REGISTRY.classic.component;
 
   const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.1, 2.0));
   const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.1, 0.4));
@@ -39,6 +40,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
     setExporting(true);
     setExportFormat(format);
     try {
+      trackExport(format);
       await exportResume(format, data, templateId);
     } catch (error) {
       console.error('Export failed:', error);

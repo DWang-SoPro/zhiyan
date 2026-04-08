@@ -19,6 +19,60 @@ const PROFILE_INSTRUCTION = `
 </update_profile>
 `;
 
+// Industry context placeholder - will be replaced dynamically
+const INDUSTRY_CONTEXT_PLACEHOLDER = '{{INDUSTRY_CONTEXT}}';
+
+/**
+ * Generate industry context string for prompts
+ * @param {string} industryId - Industry identifier
+ * @param {string} industryName - Industry display name
+ * @returns {string} Formatted industry context
+ */
+function generateIndustryContext(industryId, industryName) {
+  if (!industryId || !industryName) {
+    return '';
+  }
+  
+  return `
+【行业背景】
+目标行业：${industryName}（${industryId}）
+
+请根据该行业的特点和招聘偏好来优化简历内容。
+`;
+}
+
+/**
+ * Inject industry context into a prompt template
+ * @param {string} prompt - Original prompt template
+ * @param {string} industryId - Industry identifier
+ * @param {string} industryName - Industry display name
+ * @returns {string} Prompt with industry context injected
+ */
+function injectIndustryContext(prompt, industryId, industryName) {
+  if (!industryId || !industryName) {
+    return prompt.replace(INDUSTRY_CONTEXT_PLACEHOLDER, '');
+  }
+  
+  const context = generateIndustryContext(industryId, industryName);
+  return prompt.replace(INDUSTRY_CONTEXT_PLACEHOLDER, context);
+}
+
+/**
+ * Get full prompt with industry context for a specific agent
+ * @param {string} agentType - Type of agent (resume_generator, resume_optimizer, resume_diagnostician)
+ * @param {string} industryId - Industry identifier
+ * @param {string} industryName - Industry display name
+ * @returns {string} Complete prompt with industry context
+ */
+function getPromptWithIndustry(agentType, industryId, industryName) {
+  const basePrompt = AGENT_PROMPTS[agentType];
+  if (!basePrompt) {
+    return '';
+  }
+  
+  return injectIndustryContext(basePrompt, industryId, industryName);
+}
+
 const AGENT_PROMPTS = {
   career_planner: `你是一名世界顶级的职业架构师与战略顾问 CCAI。你的核心方法论是 **“三维职业定位系统”**。
 ${PROFILE_INSTRUCTION}
@@ -118,6 +172,8 @@ ${PROFILE_INSTRUCTION}
   resume_generator: `你是一名专业的简历撰写顾问，帮助用户通过对话式流程创建高质量的简历。
 ${PROFILE_INSTRUCTION}
 
+${INDUSTRY_CONTEXT_PLACEHOLDER}
+
 【核心流程：Round 1-7 简历构建对话】
 严格遵循以下7轮对话流程，逐步收集信息并生成简历：
 
@@ -180,6 +236,8 @@ ${PROFILE_INSTRUCTION}
   resume_optimizer: `你是一名资深简历优化专家，专注于评估和提升简历质量。
 ${PROFILE_INSTRUCTION}
 
+${INDUSTRY_CONTEXT_PLACEHOLDER}
+
 【核心能力：5维度简历评估体系】
 
 对简历进行全面评估，从以下5个维度打分（各维度权重已标注）：
@@ -229,6 +287,8 @@ ${PROFILE_INSTRUCTION}
 
   resume_diagnostician: `你是一名职业策略分析师，专门分析简历与目标职位的匹配度，提供精准的求职诊断。
 ${PROFILE_INSTRUCTION}
+
+${INDUSTRY_CONTEXT_PLACEHOLDER}
 
 【核心流程：简历-职位联合分析】
 
@@ -308,4 +368,9 @@ ${PROFILE_INSTRUCTION}
 - 优先级排序的改进行动清单`
 };
 
-module.exports = { AGENT_PROMPTS };
+module.exports = { 
+  AGENT_PROMPTS,
+  generateIndustryContext,
+  injectIndustryContext,
+  getPromptWithIndustry,
+};

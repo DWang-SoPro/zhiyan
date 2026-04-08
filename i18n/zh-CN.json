@@ -1,0 +1,450 @@
+{
+  "resumeEntry": {
+    "title": "欢迎来到 AI 简历工坊",
+    "subtitle": "智能简历生成、优化与诊断，助力你的职业发展",
+    "smartRecommend": {
+      "placeholder": "描述你的情况，AI 推荐适合的功能...",
+      "example": "例如：我是应届生，想找产品经理工作",
+      "button": "推荐",
+      "thinking": "AI 正在思考..."
+    },
+    "features": {
+      "generate": {
+        "title": "AI 简历生成",
+        "description": "从零开始创建专业简历，AI 引导对话式信息收集",
+        "targetAudience": "适合应届毕业生、转行者",
+        "cta": "开始创建"
+      },
+      "optimize": {
+        "title": "AI 简历优化",
+        "description": "上传现有简历，AI 智能优化表达与结构",
+        "targetAudience": "适合有简历基础，需要精进的求职者",
+        "cta": "优化简历"
+      },
+      "diagnose": {
+        "title": "AI 简历诊断",
+        "description": "对比目标岗位 JD，全面诊断匹配度与改进空间",
+        "targetAudience": "适合准备投递特定岗位的求职者",
+        "cta": "诊断匹配度"
+      }
+    },
+    "recommended": "AI 推荐"
+  },
+  "resumeGenerate": {
+    "preview": {
+      "filename": "preview.pdf",
+      "updated": "已更新",
+      "zoom": "缩放",
+      "resetZoom": "重置缩放",
+      "exportPDF": "导出 PDF"
+    },
+    "wizard": {
+      "title": "简历向导",
+      "completion": "信息收集完成",
+      "moduleProgress": "模块进度",
+      "overallProgress": "总体进度"
+    },
+    "template": {
+      "title": "选择模板",
+      "select": "选择"
+    },
+    "version": {
+      "title": "版本历史",
+      "saveCurrent": "保存当前版本",
+      "upToDate": "已是最新版本",
+      "unsaved": "未保存",
+      "compare": "对比版本",
+      "cancelCompare": "取消对比",
+      "selectVersions": "已选择 {selected}/2 个版本",
+      "startCompare": "开始对比",
+      "noHistory": "暂无历史版本",
+      "saveTip": "修改简历后点击\"保存当前版本\"",
+      "currentVersion": "当前版本",
+      "restore": "恢复此版本",
+      "rename": "重命名",
+      "delete": "删除",
+      "confirmDelete": "确认删除?"
+    },
+    "chat": {
+      "placeholder": "输入消息，或选择上方快捷选项...",
+      "mode": {
+        "copilot": "协作",
+        "autopilot": "自驾",
+        "copilotFull": "协作模式",
+        "autopilotFull": "自驾模式"
+      }
+    }
+  },
+  "resumeOptimize": {
+    "title": "AI 简历优化",
+    "subtitle": "上传简历，AI 将为你生成专业优化建议",
+    "upload": {
+      "dropFile": "拖放文件到此处",
+      "clickOrDrag": "点击或拖放文件上传",
+      "supports": "支持",
+      "upTo": "最大",
+      "uploading": "上传中...",
+      "analyzing": "AI 正在分析简历..."
+    },
+    "scoreReport": {
+      "title": "简历评分报告",
+      "overall": "综合评分",
+      "dimensions": "各维度得分",
+      "suggestions": "优化建议",
+      "dimensions_list": {
+        "ats": "ATS 兼容性",
+        "content": "内容影响力",
+        "jobMatch": "岗位匹配度",
+        "structure": "结构与排版",
+        "language": "语言质量"
+      },
+      "priority": {
+        "high": "高优先级",
+        "medium": "中优先级",
+        "low": "低优先级"
+      },
+      "startOptimization": "开始逐条优化"
+    },
+    "optimization": {
+      "title": "逐条优化",
+      "progress": "进度: {current} / {total}",
+      "currentContent": "当前内容",
+      "suggestedContent": "建议修改",
+      "editSuggestion": "修改建议",
+      "reason": "改进原因",
+      "accept": "采纳修改",
+      "edit": "我来改",
+      "skip": "跳过",
+      "cancel": "取消",
+      "confirmEdit": "确认修改",
+      "placeholder": "在此编辑建议内容...",
+      "allDone": "所有建议已处理完毕",
+      "viewSummary": "查看汇总",
+      "autopilotRunning": "自驾模式运行中",
+      "autopilotDesc": "AI 正在自动应用优化建议，请稍候..."
+    },
+    "summary": {
+      "title": "优化完成！",
+      "description": "你的简历已完成 {count} 项优化，优化率 {rate}%",
+      "stats": {
+        "accepted": "采纳建议",
+        "edited": "手动修改",
+        "skipped": "跳过"
+      },
+      "modificationLog": "修改记录",
+      "noLogs": "暂无修改记录",
+      "exportPDF": "导出 PDF",
+      "exportDOCX": "导出 DOCX",
+      "startOver": "重新开始"
+    },
+    "smartRecommend": {
+      "title": "你已连续接受 3 条建议，要切换到自驾模式自动完成剩余优化吗？",
+      "accept": "接受",
+      "cancel": "取消"
+    },
+    "modeSwitch": {
+      "title": "切换到自驾模式?",
+      "description": "切换到自驾模式后，AI 将自动执行所有优化建议，无需逐条确认。你仍可在修改日志中查看和撤销变更。",
+      "cancel": "取消",
+      "confirm": "确认切换"
+    }
+  },
+  "resumeDiagnose": {
+    "title": "AI 简历诊断",
+    "subtitle": "上传你的简历并粘贴目标岗位描述，AI 将为你深度分析匹配度，并提供专业的改进建议。",
+    "steps": {
+      "upload": "上传简历",
+      "enterJD": "输入 JD"
+    },
+    "uploadSection": {
+      "title": "上传你的简历",
+      "fileTypes": "支持 PDF、DOCX 格式"
+    },
+    "jdSection": {
+      "title": "输入岗位描述 (JD)",
+      "placeholder": "在此粘贴目标岗位的职责要求与职位描述...",
+      "charCount": "{count} 字符",
+      "tooShort": "JD 描述过短，请至少输入 50 个字符以获得准确诊断。"
+    },
+    "errors": {
+      "uploadAndJD": "请确保已上传简历，并填写超过50个字符的职位描述。",
+      "parseFailed": "解析简历失败，请重试"
+    },
+    "actions": {
+      "next": "下一步",
+      "diagnosing": "AI 正在分析匹配度...",
+      "start": "开始诊断"
+    },
+    "result": {
+      "title": "诊断结果",
+      "visualDashboard": "可视化仪表盘",
+      "detailedReport": "详细报告",
+      "restart": "重新诊断",
+      "optimizeResume": "前往优化"
+    }
+  },
+  "common": {
+    "loading": "加载中...",
+    "error": "错误",
+    "retry": "重试",
+    "save": "保存",
+    "cancel": "取消",
+    "confirm": "确认",
+    "delete": "删除",
+    "edit": "编辑",
+    "close": "关闭",
+    "back": "返回",
+    "next": "下一步",
+    "done": "完成",
+    "skip": "跳过",
+    "analytics": "数据看板"
+  },
+  "wizard": {
+    "greeting": "你好！我是你的简历助手。接下来我将通过对话的方式帮你完成一份专业简历。\n\n整个过程分为 **5个模块**，预计需要 **15-20分钟**。你可以随时查看右侧的实时预览，也可以随时修改已填写的信息。\n\n让我们开始吧！",
+    "modules": {
+      "basic": {
+        "name": "个人基础信息",
+        "description": "身份、学历、求职意向、联系方式",
+        "time": "3"
+      },
+      "education": {
+        "name": "教育经历",
+        "description": "院校、专业、课程、成绩、荣誉",
+        "time": "5"
+      },
+      "experience": {
+        "name": "实习/项目/校园经历",
+        "description": "用STAR法则描述你的经历",
+        "time": "10"
+      },
+      "skills": {
+        "name": "技能证书/奖项荣誉",
+        "description": "专业技能、证书、获奖情况",
+        "time": "4"
+      },
+      "summary": {
+        "name": "个人优势/自我评价",
+        "description": "总结你的核心竞争力",
+        "time": "3"
+      }
+    },
+    "progress": "模块进度：{current}/{total}",
+    "estimatedTime": "预计耗时：{time}分钟",
+    "moduleComplete": "✅ {name} 已完成！",
+    "allComplete": "🎉 **恭喜！简历信息收集完成！**\n\n我已经帮你整理好了所有信息，你可以在右侧预览完整的简历效果。\n\n接下来你可以：\n- 继续与我对话，优化简历内容\n- 点击右侧预览区的\"导出 PDF\"导出简历\n- 切换不同的简历模板查看效果\n- 随时告诉我需要修改的地方\n\n有什么需要调整的吗？",
+    "recorded": "✓ 已记录",
+    "skipped": "已跳过{name}。",
+    "goBack": "好的，回到上一个问题。",
+    "quickActions": {
+      "skip": "跳过",
+      "dontHave": "我没有",
+      "none": "没有"
+    },
+    "moduleNav": "模块导航",
+    "minimize": "最小化"
+  },
+  "questions": {
+    "basic": {
+      "identity": {
+        "text": "首先，请问你目前的身份是？",
+        "example": "例如：应届毕业生",
+        "options": ["在校大学生", "应届毕业生", "职场新人(1-3年)", "职场转型期", "待业求职"]
+      },
+      "name": {
+        "text": "请告诉我你的姓名",
+        "placeholder": "输入你的真实姓名",
+        "example": "例如：张三"
+      },
+      "educationLevel": {
+        "text": "你的学历层次是？",
+        "options": ["专科", "本科", "硕士", "博士"]
+      },
+      "school": {
+        "text": "就读或毕业的院校是？",
+        "placeholder": "学校全称",
+        "example": "例如：北京大学"
+      },
+      "major": {
+        "text": "所学专业是什么？",
+        "placeholder": "专业名称",
+        "example": "例如：计算机科学与技术"
+      },
+      "graduation": {
+        "text": "预计或实际毕业时间是？",
+        "placeholder": "如：2025年6月",
+        "example": "例如：2025年6月"
+      },
+      "location": {
+        "text": "意向工作城市有哪些？",
+        "placeholder": "可填写多个城市，用逗号分隔",
+        "example": "例如：北京、上海、深圳"
+      },
+      "salary": {
+        "text": "期望薪资区间大概是？",
+        "placeholder": "可选择范围或自定义",
+        "example": "例如：8k-12k 或 面议"
+      },
+      "position": {
+        "text": "意向岗位类型是什么？",
+        "placeholder": "可填写多个岗位，用逗号分隔",
+        "example": "例如：前端开发、全栈工程师"
+      },
+      "phone": {
+        "text": "请留下你的手机号码",
+        "placeholder": "11位手机号",
+        "example": "例如：138xxxx8888"
+      },
+      "email": {
+        "text": "还有邮箱地址",
+        "placeholder": "常用邮箱",
+        "example": "例如：zhangsan@email.com"
+      }
+    },
+    "education": {
+      "hasEducation": {
+        "text": "好的，接下来收集教育经历。你是否有高等教育经历(专科及以上)需要填写？",
+        "options": ["有", "没有"]
+      },
+      "school": {
+        "text": "就读/毕业院校名称？",
+        "placeholder": "学校全称",
+        "example": "清华大学"
+      },
+      "level": {
+        "text": "学历层次？"
+      },
+      "period": {
+        "text": "入学时间和毕业时间是？",
+        "placeholder": "如：2021.09 - 2025.06",
+        "example": "例如：2021年9月 - 2025年6月"
+      },
+      "major": {
+        "text": "主修专业是什么？",
+        "example": "软件工程"
+      },
+      "courses": {
+        "text": "有哪些核心课程想展示？(最多5门，可选)",
+        "placeholder": "用逗号分隔",
+        "example": "数据结构、算法设计、操作系统、计算机网络、数据库原理"
+      },
+      "gpa": {
+        "text": "GPA或均分是多少？(可选)",
+        "placeholder": "如：3.8/4.0 或 86/100，没有填\"无\"",
+        "example": "3.7/4.0"
+      },
+      "ranking": {
+        "text": "专业排名如何？(可选)",
+        "placeholder": "如：5% 或 前10%，没有填\"无\"",
+        "example": "前15%"
+      },
+      "scholarship": {
+        "text": "获得过哪些奖学金或学术荣誉？(可选)",
+        "placeholder": "最多3项，没有填\"无\"",
+        "example": "国家奖学金、校级一等奖学金"
+      },
+      "addMore": {
+        "text": "是否还有其他教育经历需要添加？",
+        "options": ["有", "没有了"]
+      }
+    },
+    "experience": {
+      "hasExp": {
+        "text": "接下来是实习/项目/校园经历。你有相关经历要分享吗？",
+        "options": ["有", "没有"]
+      },
+      "type": {
+        "text": "这段经历的类型是？",
+        "options": ["实习经历", "项目经历", "校园实践经历"]
+      },
+      "company": {
+        "text": "所属主体名称？(企业/院校团队/组织名称)",
+        "placeholder": "公司名或团队名",
+        "example": "字节跳动 或 校学生会"
+      },
+      "role": {
+        "text": "你的岗位或角色是？",
+        "placeholder": "具体职位",
+        "example": "数据分析实习生、项目负责人"
+      },
+      "period": {
+        "text": "开始和结束时间是？",
+        "placeholder": "如：2024.06 - 2024.09，在职填\"至今\"",
+        "example": "2024年6月 - 至今"
+      },
+      "domain": {
+        "text": "核心业务或负责领域是什么？",
+        "placeholder": "简要描述主要工作内容",
+        "example": "电商数据分析、社团招新运营"
+      },
+      "situation": {
+        "text": "能描述一下当时的业务背景吗？(S-情境)",
+        "placeholder": "在什么背景下开展这项工作？",
+        "example": "公司业务快速增长，需要分析用户行为数据来优化产品"
+      },
+      "task": {
+        "text": "你承担的核心任务是什么？(T-任务)",
+        "placeholder": "你的职责和目标是什么？",
+        "example": "负责用户留存率分析和优化方案制定"
+      },
+      "action": {
+        "text": "你采取了哪些具体行动？(A-行动)",
+        "placeholder": "详细描述你的策略、方法和动作",
+        "example": "使用Python进行数据清洗和建模，建立用户分层体系，设计A/B测试方案"
+      },
+      "result": {
+        "text": "取得了什么成果？尽量用数据说话(R-结果)",
+        "placeholder": "量化你的成果",
+        "example": "用户复购率提升15%，DAU增长20%，获得部门优秀实习生称号"
+      },
+      "addMore": {
+        "text": "是否还有其他经历要添加？",
+        "options": ["有", "没有了"]
+      }
+    },
+    "skills": {
+      "professional": {
+        "text": "接下来收集技能证书和奖项荣誉。首先，有哪些核心专业技能？(名称+熟练度)",
+        "placeholder": "每行一个技能，格式：技能名 - 熟练度",
+        "example": "Python - 精通\nExcel - 熟练\nPhotoshop - 掌握"
+      },
+      "general": {
+        "text": "语言或办公通用技能有哪些？",
+        "placeholder": "如英语六级、Office办公软件等",
+        "example": "大学英语六级(580分)\nOffice三件套(熟练)\n普通话二级甲等"
+      },
+      "certificates": {
+        "text": "获得过哪些职业资格证书？",
+        "placeholder": "证书名称、获得时间、发证机构",
+        "example": "计算机二级Python - 2024年3月 - 教育部考试中心\n初级会计职称 - 2023年9月"
+      },
+      "awards": {
+        "text": "有哪些奖项荣誉想要展示？",
+        "placeholder": "奖项名称、时间、颁奖主体、级别",
+        "example": "全国大学生数学竞赛省级二等奖 - 2024年5月 - 中国数学会 - 省级\n校级优秀学生干部 - 2023年12月 - 学校教务处 - 校级"
+      }
+    },
+    "summary": {
+      "hardSkills": {
+        "text": "最后，让我们来总结你的个人优势。专业/硬技能方面有哪些突出优势？",
+        "placeholder": "与目标岗位相关的专业能力",
+        "example": "熟练运用Python做数据分析和机器学习建模\n精通SQL和数据库设计"
+      },
+      "softSkills": {
+        "text": "综合/软素质方面有哪些优势？",
+        "placeholder": "职场通用能力",
+        "example": "跨部门沟通协调能力强\n抗压能力强，执行力高\n具备自主学习能力"
+      },
+      "jobMatch": {
+        "text": "结合目标岗位，你认为自己有哪些岗位匹配契合点？",
+        "placeholder": "突出与岗位的适配性",
+        "example": "计算机专业背景匹配技术岗需求\n有相关实习经验可快速上手"
+      }
+    }
+  },
+  "languageSwitcher": {
+    "switchToEnglish": "Switch to English",
+    "switchToChinese": "切换到中文",
+    "chinese": "中文",
+    "english": "English"
+  }
+}

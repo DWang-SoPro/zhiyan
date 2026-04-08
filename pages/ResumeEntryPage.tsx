@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Sparkles, Stethoscope, ArrowRight, Search, Loader2 } from 'lucide-react';
+import { FileText, Sparkles, Stethoscope, ArrowRight, Search, Loader2, BarChart2 } from 'lucide-react';
 import { recommendResumeFeature } from '../services/llmService';
+import { useI18n, TranslationKey } from '../i18n';
 
 const ResumeEntryPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [inputText, setInputText] = useState('');
   const [isRecommending, setIsRecommending] = useState(false);
   const [recommendedFeature, setRecommendedFeature] = useState<'generate' | 'optimize' | 'diagnose' | null>(null);
@@ -34,10 +36,10 @@ const ResumeEntryPage: React.FC = () => {
     {
       id: 'generate',
       icon: Sparkles,
-      title: 'AI 简历生成',
-      description: '从零开始创建专业简历，AI 引导对话式信息收集',
-      targetAudience: '适合应届毕业生、转行者',
-      cta: '开始创建',
+      titleKey: 'resumeEntry.features.generate.title',
+      descriptionKey: 'resumeEntry.features.generate.description',
+      targetAudienceKey: 'resumeEntry.features.generate.targetAudience',
+      ctaKey: 'resumeEntry.features.generate.cta',
       path: '/resume/generate',
       color: 'from-emerald-500 to-cyan-500',
       activeColor: 'border-emerald-500/50 shadow-emerald-500/20',
@@ -45,10 +47,10 @@ const ResumeEntryPage: React.FC = () => {
     {
       id: 'optimize',
       icon: FileText,
-      title: 'AI 简历优化',
-      description: '上传现有简历，AI 智能优化表达与结构',
-      targetAudience: '适合有简历基础，需要精进的求职者',
-      cta: '优化简历',
+      titleKey: 'resumeEntry.features.optimize.title',
+      descriptionKey: 'resumeEntry.features.optimize.description',
+      targetAudienceKey: 'resumeEntry.features.optimize.targetAudience',
+      ctaKey: 'resumeEntry.features.optimize.cta',
       path: '/resume/optimize',
       color: 'from-blue-500 to-purple-500',
       activeColor: 'border-blue-500/50 shadow-blue-500/20',
@@ -56,10 +58,10 @@ const ResumeEntryPage: React.FC = () => {
     {
       id: 'diagnose',
       icon: Stethoscope,
-      title: 'AI 简历诊断',
-      description: '对比目标岗位 JD，全面诊断匹配度与改进空间',
-      targetAudience: '适合准备投递特定岗位的求职者',
-      cta: '诊断匹配度',
+      titleKey: 'resumeEntry.features.diagnose.title',
+      descriptionKey: 'resumeEntry.features.diagnose.description',
+      targetAudienceKey: 'resumeEntry.features.diagnose.targetAudience',
+      ctaKey: 'resumeEntry.features.diagnose.cta',
       path: '/resume/diagnose',
       color: 'from-pink-500 to-rose-500',
       activeColor: 'border-pink-500/50 shadow-pink-500/20',
@@ -70,12 +72,19 @@ const ResumeEntryPage: React.FC = () => {
     <div className="min-h-full flex items-center justify-center bg-background dark:bg-[#09090b] p-6 py-12">
       <div className="max-w-6xl w-full space-y-12">
         {/* Header */}
-        <div className="text-center space-y-4">
+        <div className="text-center space-y-4 relative">
+          <button
+            onClick={() => navigate('/resume/analytics')}
+            className="absolute right-0 top-0 hidden md:flex items-center gap-2 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-white/5 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-300 rounded-full text-sm font-medium transition-colors"
+          >
+            <BarChart2 className="w-4 h-4" />
+            {t('common.analytics')}
+          </button>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground dark:text-white">
-            欢迎来到 AI 简历工坊
+            {t('resumeEntry.title')}
           </h1>
           <p className="text-lg text-muted-foreground dark:text-neutral-400 max-w-2xl mx-auto">
-            智能简历生成、优化与诊断，助力你的职业发展
+            {t('resumeEntry.subtitle')}
           </p>
         </div>
 
@@ -90,7 +99,7 @@ const ResumeEntryPage: React.FC = () => {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="描述你的情况，AI 推荐适合的功能..." 
+                placeholder={t('resumeEntry.smartRecommend.placeholder')} 
                 className="flex-1 bg-transparent border-none outline-none px-4 py-3 text-foreground dark:text-white placeholder:text-muted-foreground/60"
               />
               <button 
@@ -98,12 +107,12 @@ const ResumeEntryPage: React.FC = () => {
                 disabled={isRecommending || !inputText.trim()} 
                 className="bg-foreground text-background dark:bg-white dark:text-black px-6 py-3 rounded-xl font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity flex items-center justify-center min-w-[80px]"
               >
-                {isRecommending ? <Loader2 className="w-5 h-5 animate-spin" /> : '推荐'}
+                {isRecommending ? <Loader2 className="w-5 h-5 animate-spin" /> : t('resumeEntry.smartRecommend.button')}
               </button>
             </div>
           </div>
           <p className="text-xs text-center text-muted-foreground mt-3">
-            例如：我是应届生，想找产品经理工作
+            {t('resumeEntry.smartRecommend.example')}
           </p>
         </div>
 
@@ -126,7 +135,7 @@ const ResumeEntryPage: React.FC = () => {
                 
                 {isRecommended && (
                   <div className="absolute top-0 right-0 bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-bl-xl z-10">
-                    AI 推荐
+                    {t('resumeEntry.recommended')}
                   </div>
                 )}
                 
@@ -139,23 +148,23 @@ const ResumeEntryPage: React.FC = () => {
                   {/* Text */}
                   <div className="space-y-3">
                     <h3 className="text-xl font-semibold text-foreground dark:text-white group-hover:text-black dark:group-hover:text-white transition-colors">
-                      {feature.title}
+                      {t(feature.titleKey as TranslationKey)}
                     </h3>
                     <p className="text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
-                      {feature.description}
+                      {t(feature.descriptionKey as TranslationKey)}
                     </p>
                   </div>
                   
                   {/* Target Audience */}
                   <div className="inline-block px-3 py-1 rounded-full bg-zinc-100 dark:bg-white/5 border border-zinc-200 dark:border-white/10">
                     <span className="text-xs font-medium text-zinc-600 dark:text-neutral-300">
-                      {feature.targetAudience}
+                      {t(feature.targetAudienceKey as TranslationKey)}
                     </span>
                   </div>
 
                   {/* Arrow indicator (CTA) */}
                   <div className="pt-2 flex items-center text-sm font-medium text-foreground/80 dark:text-neutral-300 group-hover:text-foreground dark:group-hover:text-white transition-colors">
-                    <span>{feature.cta}</span>
+                    <span>{t(feature.ctaKey as TranslationKey)}</span>
                     <ArrowRight size={16} className={`ml-1.5 transition-transform ${isRecommended ? 'translate-x-2' : 'group-hover:translate-x-1'}`} />
                   </div>
                 </div>

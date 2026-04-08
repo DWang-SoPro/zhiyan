@@ -22,6 +22,8 @@ import { ModeToggle } from '../components/ModeToggle';
 import { FileUpload } from '../components/shared/FileUpload';
 import { exportResume } from '../services/exportService';
 import { useLanguage } from '../hooks/useLanguage';
+import { VersionHistory } from '../components/VersionHistory';
+import { saveVersion } from '../services/versionService';
 
 // Mock sample suggestions for development
 const MOCK_SUGGESTIONS: OptimizationSuggestion[] = [
@@ -206,6 +208,9 @@ const ResumeOptimizePage: React.FC = () => {
   const [resumeData, setResumeData] = useState<ResumeData | null>(null);
   const [scores, setScores] = useState<ResumeScore | null>(null);
 
+  // Track dirty state for version history
+  const [isDirty, setIsDirty] = useState(false);
+
   // Sync language with resumeData
   useEffect(() => {
     if (resumeData && resumeData.meta.language !== language) {
@@ -297,6 +302,7 @@ const ResumeOptimizePage: React.FC = () => {
     setCurrentIndex(0);
     setStats({ accepted: 0, edited: 0, skipped: 0 });
     setModificationLog([]);
+    setIsDirty(true);
   };
 
   // Update resume data
@@ -359,8 +365,12 @@ const ResumeOptimizePage: React.FC = () => {
       setCurrentIndex(prev => prev + 1);
     } else {
       setCurrentStep('summary');
+      // Auto-save version when optimization is complete
+      if (resumeData) {
+        saveVersion(resumeData, '优化完成自动保存');
+      }
     }
-  }, [currentIndex, suggestions.length, updateResumeData]);
+  }, [currentIndex, suggestions.length, updateResumeData, resumeData]);
 
   // Handle edit suggestion
   const handleEdit = useCallback((suggestion: OptimizationSuggestion, customValue: string) => {
@@ -391,8 +401,12 @@ const ResumeOptimizePage: React.FC = () => {
       setCurrentIndex(prev => prev + 1);
     } else {
       setCurrentStep('summary');
+      // Auto-save version when optimization is complete
+      if (resumeData) {
+        saveVersion(resumeData, '优化完成自动保存');
+      }
     }
-  }, [currentIndex, suggestions.length, updateResumeData]);
+  }, [currentIndex, suggestions.length, updateResumeData, resumeData]);
 
   // Handle skip suggestion
   const handleSkip = useCallback((suggestion: OptimizationSuggestion) => {
@@ -407,8 +421,12 @@ const ResumeOptimizePage: React.FC = () => {
       setCurrentIndex(prev => prev + 1);
     } else {
       setCurrentStep('summary');
+      // Auto-save version when optimization is complete
+      if (resumeData) {
+        saveVersion(resumeData, '优化完成自动保存');
+      }
     }
-  }, [currentIndex, suggestions.length]);
+  }, [currentIndex, suggestions.length, resumeData]);
 
   // Handle undo
   const handleUndo = useCallback((id: string) => {
@@ -483,6 +501,10 @@ const ResumeOptimizePage: React.FC = () => {
     
     // Move to summary
     setCurrentStep('summary');
+    // Auto-save version when autopilot is complete
+    if (resumeData) {
+      saveVersion(resumeData, '自动优化完成保存');
+    }
   };
 
   // Accept smart recommendation
@@ -512,6 +534,12 @@ const ResumeOptimizePage: React.FC = () => {
     }
   };
 
+  // Handle restore from version history
+  const handleRestoreVersion = useCallback((data: ResumeData) => {
+    setResumeData(data);
+    setIsDirty(true);
+  }, []);
+
   // Reset and start over
   const handleReset = () => {
     setCurrentStep('upload');
@@ -523,6 +551,7 @@ const ResumeOptimizePage: React.FC = () => {
     setModificationLog([]);
     setStats({ accepted: 0, edited: 0, skipped: 0 });
     setHighlightSection(null);
+    setIsDirty(false);
     resetConsecutiveAccepts();
   };
 
@@ -780,6 +809,15 @@ const ResumeOptimizePage: React.FC = () => {
               >
                 <RotateCcw className="w-5 h-5" />
               </button>
+            </div>
+
+            {/* Version History */}
+            <div className="mt-8">
+              <VersionHistory
+                currentData={resumeData}
+                onRestore={handleRestoreVersion}
+                isDirty={isDirty}
+              />
             </div>
           </div>
         </div>

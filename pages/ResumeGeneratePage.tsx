@@ -5,23 +5,25 @@ import { TEMPLATE_REGISTRY } from '../components/templates';
 import { ResumeData } from '../types/resume';
 import { ChatMessage } from '../types';
 import { AgentId } from '../types';
-import { ZoomIn, ZoomOut, RotateCcw, Download } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Download, FileText } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import { useResumeData } from '../hooks/useResumeData';
-import { useResumeVersions, VersionComparisonResult } from '../hooks/useResumeVersions';
-import { VersionManager } from '../components/VersionManager';
-import { VersionComparison } from '../components/VersionComparison';
+import { VersionHistory } from '../components/VersionHistory';
 import { ResumeWizard, CompactProgress, CompletionBadge } from '../components/ResumeWizard';
 import { createConversationEngine, ConversationEngine, ConversationMessage } from '../services/conversationEngine';
+import { trackFeatureUse } from '../services/analyticsService';
+import { exportResume } from '../services/exportService';
+import { detectIndustry, getIndustryName, IndustryConfig } from '../config/industries';
 
 // 简历预览组件
 const ResumePreview: React.FC<{ 
   templateId: string; 
   data: ResumeData;
   highlightKey?: string;
-}> = ({ templateId, data, highlightKey }) => {
+  onExport?: (format: 'pdf' | 'docx') => void;
+}> = ({ templateId, data, highlightKey, onExport }) => {
   const [scale, setScale] = useState(0.85);
-  const TemplateComponent = TEMPLATE_REGISTRY[templateId]?.component || TEMPLATE_REGISTRY['classic'].component;
+  const TemplateComponent = TEMPLATE_REGISTRY[templateId as keyof typeof TEMPLATE_REGISTRY]?.component || TEMPLATE_REGISTRY['classic'].component;
 
   const handleZoomIn = () => setScale(prev => Math.min(prev + 0.1, 2.0));
   const handleZoomOut = () => setScale(prev => Math.max(prev - 0.1, 0.4));
@@ -55,7 +57,10 @@ const ResumePreview: React.FC<{
                     <RotateCcw size={14} />
                 </button>
              </div>
-             <button className="text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white flex items-center gap-2 text-xs transition-colors hover:bg-slate-200 dark:hover:bg-white/5 px-3 py-1.5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/5">
+             <button 
+               onClick={() => onExport?.('pdf')}
+               className="text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white flex items-center gap-2 text-xs transition-colors hover:bg-slate-200 dark:hover:bg-white/5 px-3 py-1.5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/5"
+             >
                 <Download size={14} />
                 <span className="hidden sm:inline">Export PDF</span>
              </button>
@@ -87,19 +92,11 @@ const ResumeGeneratePage: React.FC = () => {
     updateLanguage,
     isDirty,
   } = useResumeData();
-  const {
-    versions,
-    saveVersion,
-    restoreVersion,
-    deleteVersion,
-    renameVersion,
-    compareVersions,
-  } = useResumeVersions();
   
   const [selectedTemplate, setSelectedTemplate] = useState(resumeData.meta.templateId || 'classic');
+  const [detectedIndustry, setDetectedIndustry] = useState<IndustryConfig | undefined>(undefined);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [highlightKey, setHighlightKey] = useState<string | undefined>(undefined);
-  const [comparisonResult, setComparisonResult] = useState<VersionComparisonResult | null>(null);
   const [engine, setEngine] = useState<ConversationEngine | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [wizardSuggestions, setWizardSuggestions] = useState<string[]>([]);
@@ -107,6 +104,7 @@ const ResumeGeneratePage: React.FC = () => {
 
   // 初始化对话引擎
   useEffect(() => {
+    trackFeatureUse('generate');
     const newEngine = createConversationEngine(resumeData);
     setEngine(newEngine);
     
@@ -134,6 +132,24 @@ const ResumeGeneratePage: React.FC = () => {
       updateLanguage(language);
     }
   }, [language, resumeData.meta.language, updateLanguage]);
+
+  // 行业自动检测：当目标职位变化时触发
+  useEffect(() => {
+    const targetPosition = resumeData.meta.targetPosition;
+    if (targetPosition && targetPosition !== '') {
+      const detected = detectIndustry(targetPosition);
+      if (detected) {
+        setDetectedIndustry(detected);
+        // 只有当行业发生变化时才更新
+        if (detected.id !== resumeData.meta.targetIndustry) {
+          setData(prevData => ({
+            ...prevData,
+            meta: { ...prevData.meta, targetIndustry: detected.id }
+          }));
+        }
+      }
+    }
+  }, [resumeData.meta.targetPosition, resumeData.meta.targetIndustry]);
 
   // 监听简历数据变化，触发预览高亮动效
   useEffect(() => {
@@ -173,34 +189,11 @@ const ResumeGeneratePage: React.FC = () => {
     }, 300 + Math.random() * 400);
   }, [engine]);
 
-  // 处理保存当前版本
-  const handleSaveVersion = useCallback(() => {
-    if (isDirty) {
-      saveVersion(resumeData, `版本 ${versions.length + 1}`);
-    }
-  }, [isDirty, resumeData, saveVersion, versions.length]);
-
   // 处理恢复版本
-  const handleRestoreVersion = useCallback((versionId: string) => {
-    const restoredData = restoreVersion(versionId);
-    if (restoredData) {
-      setData(restoredData);
-      setSelectedTemplate(restoredData.meta.templateId || 'classic');
-    }
-  }, [restoreVersion, setData]);
-
-  // 处理对比版本
-  const handleCompareVersions = useCallback((versionAId: string, versionBId: string) => {
-    const result = compareVersions(versionAId, versionBId);
-    if (result) {
-      setComparisonResult(result);
-    }
-  }, [compareVersions]);
-
-  // 关闭对比视图
-  const handleCloseComparison = useCallback(() => {
-    setComparisonResult(null);
-  }, []);
+  const handleRestoreVersion = useCallback((data: ResumeData) => {
+    setData(data);
+    setSelectedTemplate(data.meta.templateId || 'classic');
+  }, [setData]);
 
   // 处理模板切换
   const handleTemplateChange = useCallback((templateId: string) => {
@@ -211,6 +204,18 @@ const ResumeGeneratePage: React.FC = () => {
       meta: { ...resumeData.meta, templateId }
     });
   }, [resumeData, setData]);
+
+  // 处理导出
+  const handleExport = useCallback(async (format: 'pdf' | 'docx') => {
+    if (!resumeData) return;
+    
+    try {
+      await exportResume(format, resumeData, selectedTemplate);
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert(`导出 ${format.toUpperCase()} 失败，请重试`);
+    }
+  }, [resumeData, selectedTemplate]);
 
   // 将消息转换为 ChatPanel 需要的格式
   const chatMessages: ChatMessage[] = useMemo(() => {
@@ -268,6 +273,7 @@ const ResumeGeneratePage: React.FC = () => {
                 templateId={selectedTemplate}
                 data={previewData}
                 highlightKey={highlightKey}
+                onExport={handleExport}
               />
             </div>
           </div>
@@ -287,27 +293,16 @@ const ResumeGeneratePage: React.FC = () => {
             <TemplateSelector
               selected={selectedTemplate}
               onSelect={handleTemplateChange}
+              industryId={detectedIndustry?.id}
             />
-            <VersionManager
-              versions={versions}
-              onSaveCurrent={handleSaveVersion}
+            <VersionHistory
+              currentData={resumeData}
               onRestore={handleRestoreVersion}
-              onDelete={deleteVersion}
-              onRename={renameVersion}
-              onCompare={handleCompareVersions}
               isDirty={isDirty}
             />
           </div>
         }
       />
-      
-      {/* 版本对比弹窗 */}
-      {comparisonResult && (
-        <VersionComparison
-          comparison={comparisonResult}
-          onClose={handleCloseComparison}
-        />
-      )}
     </>
   );
 };

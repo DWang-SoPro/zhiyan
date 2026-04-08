@@ -1,0 +1,450 @@
+{
+  "resumeEntry": {
+    "title": "Welcome to AI Resume Workshop",
+    "subtitle": "Smart resume generation, optimization, and diagnosis to boost your career",
+    "smartRecommend": {
+      "placeholder": "Describe your situation, AI will recommend the right feature...",
+      "example": "e.g., I'm a fresh graduate looking for a product manager position",
+      "button": "Recommend",
+      "thinking": "AI is thinking..."
+    },
+    "features": {
+      "generate": {
+        "title": "AI Resume Generator",
+        "description": "Create professional resumes from scratch with AI-guided conversational data collection",
+        "targetAudience": "For fresh graduates and career changers",
+        "cta": "Start Creating"
+      },
+      "optimize": {
+        "title": "AI Resume Optimizer",
+        "description": "Upload your existing resume for AI-powered expression and structure enhancement",
+        "targetAudience": "For job seekers with resume basics looking to refine",
+        "cta": "Optimize Resume"
+      },
+      "diagnose": {
+        "title": "AI Resume Diagnosis",
+        "description": "Compare with target job descriptions for comprehensive match analysis and improvement suggestions",
+        "targetAudience": "For job seekers preparing to apply for specific positions",
+        "cta": "Diagnose Match"
+      }
+    },
+    "recommended": "AI Recommended"
+  },
+  "resumeGenerate": {
+    "preview": {
+      "filename": "preview.pdf",
+      "updated": "Updated",
+      "zoom": "Zoom",
+      "resetZoom": "Reset Zoom",
+      "exportPDF": "Export PDF"
+    },
+    "wizard": {
+      "title": "Resume Wizard",
+      "completion": "Information Collection Complete",
+      "moduleProgress": "Module Progress",
+      "overallProgress": "Overall Progress"
+    },
+    "template": {
+      "title": "Select Template",
+      "select": "Select"
+    },
+    "version": {
+      "title": "Version History",
+      "saveCurrent": "Save Current Version",
+      "upToDate": "Already Up to Date",
+      "unsaved": "Unsaved",
+      "compare": "Compare Versions",
+      "cancelCompare": "Cancel Compare",
+      "selectVersions": "Selected {selected}/2 versions",
+      "startCompare": "Start Compare",
+      "noHistory": "No version history",
+      "saveTip": "Click \"Save Current Version\" after editing",
+      "currentVersion": "Current Version",
+      "restore": "Restore This Version",
+      "rename": "Rename",
+      "delete": "Delete",
+      "confirmDelete": "Confirm Delete?"
+    },
+    "chat": {
+      "placeholder": "Type a message or select quick options above...",
+      "mode": {
+        "copilot": "Copilot",
+        "autopilot": "Autopilot",
+        "copilotFull": "Copilot Mode",
+        "autopilotFull": "Autopilot Mode"
+      }
+    }
+  },
+  "resumeOptimize": {
+    "title": "AI Resume Optimizer",
+    "subtitle": "Upload your resume and AI will generate professional optimization suggestions",
+    "upload": {
+      "dropFile": "Drop file here",
+      "clickOrDrag": "Click or drag file to upload",
+      "supports": "Supports",
+      "upTo": "Up to",
+      "uploading": "Uploading...",
+      "analyzing": "AI is analyzing your resume..."
+    },
+    "scoreReport": {
+      "title": "Resume Score Report",
+      "overall": "Overall Score",
+      "dimensions": "Dimension Scores",
+      "suggestions": "Optimization Suggestions",
+      "dimensions_list": {
+        "ats": "ATS Compatibility",
+        "content": "Content Impact",
+        "jobMatch": "Job Match",
+        "structure": "Structure & Layout",
+        "language": "Language Quality"
+      },
+      "priority": {
+        "high": "High Priority",
+        "medium": "Medium Priority",
+        "low": "Low Priority"
+      },
+      "startOptimization": "Start Optimization"
+    },
+    "optimization": {
+      "title": "Item-by-Item Optimization",
+      "progress": "Progress: {current} / {total}",
+      "currentContent": "Current Content",
+      "suggestedContent": "Suggested Edit",
+      "editSuggestion": "Edit Suggestion",
+      "reason": "Reason for Improvement",
+      "accept": "Accept",
+      "edit": "Edit",
+      "skip": "Skip",
+      "cancel": "Cancel",
+      "confirmEdit": "Confirm Edit",
+      "placeholder": "Edit suggestion here...",
+      "allDone": "All suggestions processed",
+      "viewSummary": "View Summary",
+      "autopilotRunning": "Autopilot Mode Running",
+      "autopilotDesc": "AI is automatically applying optimization suggestions, please wait..."
+    },
+    "summary": {
+      "title": "Optimization Complete!",
+      "description": "Your resume has been optimized with {count} changes, {rate}% optimization rate",
+      "stats": {
+        "accepted": "Accepted",
+        "edited": "Edited",
+        "skipped": "Skipped"
+      },
+      "modificationLog": "Modification Log",
+      "noLogs": "No modification logs",
+      "exportPDF": "Export PDF",
+      "exportDOCX": "Export DOCX",
+      "startOver": "Start Over"
+    },
+    "smartRecommend": {
+      "title": "You've accepted 3 suggestions in a row. Switch to Autopilot mode to complete remaining optimizations automatically?",
+      "accept": "Accept",
+      "cancel": "Cancel"
+    },
+    "modeSwitch": {
+      "title": "Switch to Autopilot Mode?",
+      "description": "In Autopilot mode, AI will automatically execute all optimization suggestions without item-by-item confirmation. You can still view and undo changes in the modification log.",
+      "cancel": "Cancel",
+      "confirm": "Confirm Switch"
+    }
+  },
+  "resumeDiagnose": {
+    "title": "AI Resume Diagnosis",
+    "subtitle": "Upload your resume and paste the target job description. AI will provide in-depth match analysis and professional improvement suggestions.",
+    "steps": {
+      "upload": "Upload Resume",
+      "enterJD": "Enter JD"
+    },
+    "uploadSection": {
+      "title": "Upload Your Resume",
+      "fileTypes": "Supports PDF, DOCX formats"
+    },
+    "jdSection": {
+      "title": "Enter Job Description (JD)",
+      "placeholder": "Paste the target job responsibilities and description here...",
+      "charCount": "{count} characters",
+      "tooShort": "JD description is too short. Please enter at least 50 characters for accurate diagnosis."
+    },
+    "errors": {
+      "uploadAndJD": "Please ensure you have uploaded your resume and entered a job description with more than 50 characters.",
+      "parseFailed": "Failed to parse resume, please try again"
+    },
+    "actions": {
+      "next": "Next",
+      "diagnosing": "AI is analyzing match...",
+      "start": "Start Diagnosis"
+    },
+    "result": {
+      "title": "Diagnosis Result",
+      "visualDashboard": "Visual Dashboard",
+      "detailedReport": "Detailed Report",
+      "restart": "Restart Diagnosis",
+      "optimizeResume": "Go to Optimize"
+    }
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "retry": "Retry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "skip": "Skip",
+    "analytics": "Analytics"
+  },
+  "wizard": {
+    "greeting": "Hello! I'm your resume assistant. I'll help you create a professional resume through conversation.\n\nThe process is divided into **5 modules**, estimated to take **15-20 minutes**. You can preview your resume in real-time on the right and modify information at any time.\n\nLet's get started!",
+    "modules": {
+      "basic": {
+        "name": "Basic Information",
+        "description": "Identity, education, career goals, contact info",
+        "time": "3"
+      },
+      "education": {
+        "name": "Education",
+        "description": "Institutions, majors, courses, grades, honors",
+        "time": "5"
+      },
+      "experience": {
+        "name": "Experience",
+        "description": "Describe your experiences using the STAR method",
+        "time": "10"
+      },
+      "skills": {
+        "name": "Skills & Awards",
+        "description": "Professional skills, certifications, awards",
+        "time": "4"
+      },
+      "summary": {
+        "name": "Summary",
+        "description": "Summarize your core competencies",
+        "time": "3"
+      }
+    },
+    "progress": "Module Progress: {current}/{total}",
+    "estimatedTime": "Estimated time: {time} min",
+    "moduleComplete": "✅ {name} Complete!",
+    "allComplete": "🎉 **Congratulations! Resume information collection complete!**\n\nI've organized all your information. You can preview the complete resume on the right.\n\nNext steps:\n- Continue chatting to optimize content\n- Click \"Export PDF\" to export\n- Switch templates to see different styles\n- Tell me anytime what needs adjustment\n\nAnything you'd like to modify?",
+    "recorded": "✓ Recorded",
+    "skipped": "Skipped {name}.",
+    "goBack": "Okay, back to the previous question.",
+    "quickActions": {
+      "skip": "Skip",
+      "dontHave": "I don't have",
+      "none": "None"
+    },
+    "moduleNav": "Module Navigation",
+    "minimize": "Minimize"
+  },
+  "questions": {
+    "basic": {
+      "identity": {
+        "text": "First, what is your current status?",
+        "example": "e.g., Fresh Graduate",
+        "options": ["University Student", "Fresh Graduate", "Early Career (1-3 years)", "Career Transition", "Job Seeker"]
+      },
+      "name": {
+        "text": "Please tell me your name",
+        "placeholder": "Enter your real name",
+        "example": "e.g., John Smith"
+      },
+      "educationLevel": {
+        "text": "What is your education level?",
+        "options": ["Associate", "Bachelor", "Master", "PhD"]
+      },
+      "school": {
+        "text": "What institution did you attend or graduate from?",
+        "placeholder": "Full school name",
+        "example": "e.g., Harvard University"
+      },
+      "major": {
+        "text": "What was your major?",
+        "placeholder": "Major name",
+        "example": "e.g., Computer Science"
+      },
+      "graduation": {
+        "text": "When is or was your graduation date?",
+        "placeholder": "e.g., June 2025",
+        "example": "e.g., June 2025"
+      },
+      "location": {
+        "text": "What cities are you targeting for work?",
+        "placeholder": "Multiple cities separated by commas",
+        "example": "e.g., New York, San Francisco, Boston"
+      },
+      "salary": {
+        "text": "What is your expected salary range?",
+        "placeholder": "Range or negotiable",
+        "example": "e.g., $60k-$80k or negotiable"
+      },
+      "position": {
+        "text": "What type of positions are you targeting?",
+        "placeholder": "Multiple positions separated by commas",
+        "example": "e.g., Frontend Developer, Full Stack Engineer"
+      },
+      "phone": {
+        "text": "Please leave your phone number",
+        "placeholder": "Phone number",
+        "example": "e.g., (555) 123-4567"
+      },
+      "email": {
+        "text": "And your email address",
+        "placeholder": "Email address",
+        "example": "e.g., john@email.com"
+      }
+    },
+    "education": {
+      "hasEducation": {
+        "text": "Now let's collect education history. Do you have higher education (Associate degree or above) to add?",
+        "options": ["Yes", "No"]
+      },
+      "school": {
+        "text": "Institution name?",
+        "placeholder": "Full school name",
+        "example": "Stanford University"
+      },
+      "level": {
+        "text": "Education level?"
+      },
+      "period": {
+        "text": "Enrollment and graduation dates?",
+        "placeholder": "e.g., 09/2021 - 06/2025",
+        "example": "e.g., September 2021 - June 2025"
+      },
+      "major": {
+        "text": "What was your major?",
+        "example": "Software Engineering"
+      },
+      "courses": {
+        "text": "Any core courses you'd like to highlight? (Max 5, optional)",
+        "placeholder": "Separated by commas",
+        "example": "Data Structures, Algorithms, Operating Systems, Computer Networks, Database Principles"
+      },
+      "gpa": {
+        "text": "What was your GPA or average score? (Optional)",
+        "placeholder": "e.g., 3.8/4.0 or 86/100, type 'none' if not applicable",
+        "example": "3.7/4.0"
+      },
+      "ranking": {
+        "text": "What was your class ranking? (Optional)",
+        "placeholder": "e.g., top 5% or top 10%, type 'none' if not applicable",
+        "example": "top 15%"
+      },
+      "scholarship": {
+        "text": "What scholarships or academic honors have you received? (Optional)",
+        "placeholder": "Max 3 items, type 'none' if not applicable",
+        "example": "National Scholarship, First-Class University Scholarship"
+      },
+      "addMore": {
+        "text": "Any other education history to add?",
+        "options": ["Yes", "No more"]
+      }
+    },
+    "experience": {
+      "hasExp": {
+        "text": "Now for work/project/campus experience. Do you have relevant experience to share?",
+        "options": ["Yes", "No"]
+      },
+      "type": {
+        "text": "What type of experience is this?",
+        "options": ["Internship", "Project", "Campus Activity"]
+      },
+      "company": {
+        "text": "Organization name? (Company/Team/Organization)",
+        "placeholder": "Company or team name",
+        "example": "Google or Student Union"
+      },
+      "role": {
+        "text": "What was your role or position?",
+        "placeholder": "Specific position",
+        "example": "Data Analyst Intern, Project Lead"
+      },
+      "period": {
+        "text": "Start and end dates?",
+        "placeholder": "e.g., 06/2024 - 09/2024, use 'present' if current",
+        "example": "March 2024 - Present"
+      },
+      "domain": {
+        "text": "What was the core business or area you were responsible for?",
+        "placeholder": "Briefly describe main work content",
+        "example": "E-commerce data analysis, club recruitment operations"
+      },
+      "situation": {
+        "text": "Can you describe the business context? (S-Situation)",
+        "placeholder": "Under what circumstances did you do this work?",
+        "example": "Company was experiencing rapid growth and needed user behavior analysis to optimize the product"
+      },
+      "task": {
+        "text": "What was your core responsibility? (T-Task)",
+        "placeholder": "What were your responsibilities and goals?",
+        "example": "Responsible for user retention analysis and optimization plan development"
+      },
+      "action": {
+        "text": "What specific actions did you take? (A-Action)",
+        "placeholder": "Describe your strategies, methods, and actions in detail",
+        "example": "Used Python for data cleaning and modeling, established user segmentation system, designed A/B testing plan"
+      },
+      "result": {
+        "text": "What results did you achieve? Use data where possible (R-Result)",
+        "placeholder": "Quantify your achievements",
+        "example": "User repurchase rate increased by 15%, DAU grew by 20%, received Outstanding Intern award"
+      },
+      "addMore": {
+        "text": "Any other experience to add?",
+        "options": ["Yes", "No more"]
+      }
+    },
+    "skills": {
+      "professional": {
+        "text": "Now let's collect skills, certifications, and awards. First, what core professional skills do you have? (Name + Proficiency)",
+        "placeholder": "One skill per line, format: Skill - Proficiency",
+        "example": "Python - Expert\nExcel - Proficient\nPhotoshop - Familiar"
+      },
+      "general": {
+        "text": "What language or general office skills do you have?",
+        "placeholder": "e.g., English proficiency, Office software, etc.",
+        "example": "TOEFL 110\nMicrosoft Office Suite (Proficient)\nMandarin (Native)"
+      },
+      "certificates": {
+        "text": "What professional certifications have you obtained?",
+        "placeholder": "Certificate name, date, issuing organization",
+        "example": "AWS Solutions Architect - March 2024 - Amazon\nPMP Certification - September 2023"
+      },
+      "awards": {
+        "text": "What awards or honors would you like to showcase?",
+        "placeholder": "Award name, date, awarding body, level",
+        "example": "National Math Competition 2nd Prize (State) - May 2024 - Mathematical Association of America\nOutstanding Student Leader - December 2023 - University"
+      }
+    },
+    "summary": {
+      "hardSkills": {
+        "text": "Finally, let's summarize your personal strengths. What are your professional/hard skill strengths?",
+        "placeholder": "Professional abilities related to target position",
+        "example": "Proficient in Python for data analysis and machine learning modeling\nExpert in SQL and database design"
+      },
+      "softSkills": {
+        "text": "What are your general/soft skill strengths?",
+        "placeholder": "General workplace abilities",
+        "example": "Strong cross-functional communication skills\nHigh stress tolerance and execution ability\nSelf-directed learner"
+      },
+      "jobMatch": {
+        "text": "Considering the target position, what makes you a good match?",
+        "placeholder": "Highlight your fit for the position",
+        "example": "Computer Science background matches technical role requirements\nRelevant internship experience enables quick onboarding"
+      }
+    }
+  },
+  "languageSwitcher": {
+    "switchToEnglish": "Switch to English",
+    "switchToChinese": "切换到中文",
+    "chinese": "中文",
+    "english": "English"
+  }
+}
