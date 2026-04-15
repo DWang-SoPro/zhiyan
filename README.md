@@ -264,11 +264,14 @@ file: <PDF or DOCX file>
 
 本项目使用 [Sisyphus](https://github.com/ohmyopencodes/sisyphus) 进行任务管理：
 
-- **T1-T34**: 功能实现任务
-- **F1-F4**: 最终验证任务
-- **进度**: ✅ 100% 完成
+### 已完成
+- **简历工坊 2.0** (resume-workshop-2.0.md) — T1-T34 + F1-F4 ✅ 100% 完成
 
-查看完整计划: `.sisyphus/plans/resume-workshop-2.0.md`
+### 待启动
+- **职业规划模块升级** (career-planner-upgrade.md) — T1-T16 + F1-F4
+  - 计划文件: `.sisyphus/plans/career-planner-upgrade.md`
+  - Momus 审核: ✅ 已通过
+  - **下次继续**: 输入 `/start-work` 即可唤起 Sisyphus 加载此计划
 
 ---
 
