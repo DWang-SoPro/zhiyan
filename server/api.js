@@ -3,11 +3,34 @@ const fetch = globalThis.fetch || require('node-fetch');
 
 // Config - Load from environment variables
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
-const DEEPSEEK_URL = process.env.DEEPSEEK_URL || "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
+const DEFAULT_DASHSCOPE_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+const DEFAULT_DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
+
+function getLLMConfig() {
+    const explicitProvider = (process.env.DEEPSEEK_PROVIDER || '').trim().toLowerCase();
+    const explicitUrl = (process.env.DEEPSEEK_URL || '').trim();
+
+    if (explicitUrl) {
+        const provider = explicitUrl.includes('api.deepseek.com') ? 'deepseek' : 'dashscope';
+        return {
+            provider,
+            url: explicitUrl,
+            model: (process.env.DEEPSEEK_MODEL || '').trim() || (provider === 'deepseek' ? 'deepseek-chat' : 'deepseek-v3')
+        };
+    }
+
+    const provider = explicitProvider === 'deepseek' ? 'deepseek' : 'dashscope';
+    return {
+        provider,
+        url: provider === 'deepseek' ? DEFAULT_DEEPSEEK_URL : DEFAULT_DASHSCOPE_URL,
+        model: (process.env.DEEPSEEK_MODEL || '').trim() || (provider === 'deepseek' ? 'deepseek-chat' : 'deepseek-v3')
+    };
+}
+
+const LLM_CONFIG = getLLMConfig();
 
 if (!DEEPSEEK_API_KEY) {
-    console.error('[FATAL] DEEPSEEK_API_KEY environment variable is required');
-    process.exit(1);
+    console.error('[LLM] DEEPSEEK_API_KEY environment variable is missing. Chat requests will return a configuration error.');
 }
 
 // Memory Storage with TTL
@@ -95,6 +118,21 @@ function getOptimalTemperature(agentId) {
     }
 }
 
+function buildUpstreamErrorMessage(status, errText) {
+    const compactError = (errText || '').replace(/\s+/g, ' ').trim();
+    const isAuthError = status === 401 || /invalid_api_key|Incorrect API key/i.test(compactError);
+
+    if (isAuthError) {
+        if (LLM_CONFIG.provider === 'dashscope') {
+            return 'LLM 认证失败：当前后端正在使用 DashScope。请确认 `.env` 中的 `DEEPSEEK_API_KEY` 来自 DashScope；如果你要使用 DeepSeek 官方接口，请在 `.env` 中设置 `DEEPSEEK_PROVIDER=deepseek`，并可选配置 `DEEPSEEK_URL` 与 `DEEPSEEK_MODEL=deepseek-chat`。';
+        }
+
+        return 'LLM 认证失败：当前后端正在使用 DeepSeek 官方接口。请确认 `.env` 中的 `DEEPSEEK_API_KEY` 来自 DeepSeek 官方平台；如果你要使用 DashScope，请在 `.env` 中设置 `DEEPSEEK_PROVIDER=dashscope`，并使用 DashScope key。';
+    }
+
+    return `LLM 请求失败（${status}）：${compactError.slice(0, 300)}`;
+}
+
 /**
  * Sanitize user input to prevent prompt injection
  * @param {string} input - User input string
@@ -137,16 +175,16 @@ function validateMessages(messages) {
  * 重构版：增加 Buffer 处理和 TextDecoder，解决 Node.js fetch 流解析问题
  */
 async function streamDeepSeek(systemPrompt, messages, agentId, res) {
-    console.log(`[DeepSeek] Stream requested via DashScope (${agentId})...`);
+    console.log(`[LLM] Stream requested via ${LLM_CONFIG.provider} (${agentId})...`);
     
     if (!DEEPSEEK_API_KEY) {
-        res.write(`data: ${JSON.stringify({ content: "Error: No DeepSeek API Key configured." })}\n\n`);
+        res.write(`data: ${JSON.stringify({ content: 'LLM 未配置：缺少 `.env` 中的 `DEEPSEEK_API_KEY`。' })}\n\n`);
         res.end();
         return;
     }
 
     const payload = {
-        model: "deepseek-v3", // 阿里云 DashScope 模型 ID
+        model: LLM_CONFIG.model,
         messages: [
             { role: "system", content: systemPrompt },
             ...messages 
@@ -157,7 +195,7 @@ async function streamDeepSeek(systemPrompt, messages, agentId, res) {
     };
 
     try {
-        const response = await fetch(DEEPSEEK_URL, {
+        const response = await fetch(LLM_CONFIG.url, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -168,8 +206,9 @@ async function streamDeepSeek(systemPrompt, messages, agentId, res) {
 
         if (!response.ok) {
             const errText = await response.text();
-            console.error("DashScope API Error:", response.status, errText);
-            res.write(`data: ${JSON.stringify({ content: `Error: ${response.status} - ${errText}` })}\n\n`);
+            const message = buildUpstreamErrorMessage(response.status, errText);
+            console.error(`[LLM] Upstream error from ${LLM_CONFIG.provider}:`, response.status, errText);
+            res.write(`data: ${JSON.stringify({ content: message })}\n\n`);
             res.end();
             return;
         }
@@ -358,5 +397,7 @@ module.exports = {
     getDynamicPrompts, 
     updateJobFilters, 
     searchJobs, 
-    getSession 
+    getSession,
+    streamDeepSeek,
+    sanitizeInput
 };

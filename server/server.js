@@ -15,6 +15,7 @@ const multer = require('multer');
 const { handleChatRequest, handleDiagnoseRequest, updateUserProfile, getDynamicPrompts, updateJobFilters, searchJobs, getSession } = require('./api');
 const { validateFile, parseResume } = require('./resumeParser');
 const { scoreResume } = require('./scoringEngine');
+const careerAssessmentRoutes = require('./careerAssessment');
 
 const PORT = process.env.PORT || 3001;
 const app = express();
@@ -281,6 +282,11 @@ app.post('/api/resume/score', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+/**
+ * 9. 生涯规划评估路由 (Career Assessment Routes)
+ */
+app.use('/api/career', careerAssessmentRoutes);
 
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {

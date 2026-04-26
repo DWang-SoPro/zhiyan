@@ -11,6 +11,7 @@ import ResumeOptimizePage from './pages/ResumeOptimizePage';
 import ResumeDiagnosePage from './pages/ResumeDiagnosePage';
 import JobsPage from './pages/JobsPage';
 import TreeholePage from './pages/TreeholePage';
+import CareerPlanningPage from './components/career/CareerPlanningPage';
 import { UserProfileModal } from './components/UserProfileModal';
 import { Logo } from './components/Logo';
 import { getUserProfile } from './services/llmService';
@@ -20,7 +21,7 @@ import { I18nProvider } from './i18n';
 
 const SidebarItem = memo(({ to, label, icon: Icon }: { to: string, label: string, icon: LucideIcon }) => {
   const location = useLocation();
-  const isActive = location.pathname === to || (to === '/' && location.pathname === '/career-chat');
+  const isActive = location.pathname === to || (to === '/' && location.pathname === '/career');
   
   return (
     <Link 
@@ -84,9 +85,26 @@ const MobileHeader = memo(({ onOpenProfile, onOpenSettings }: { onOpenProfile: (
            {/* Dropdown Menu */}
            {isMenuOpen && (
              <div className="absolute right-0 top-full mt-2 w-40 bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-white/10 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 origin-top-right flex flex-col p-1.5">
-                <button 
-                   onClick={() => { onOpenProfile(); setIsMenuOpen(false); }}
-                   className="flex items-center gap-3 px-3 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors text-left"
+                 <Link
+                    to="/"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors text-left"
+                 >
+                     <LayoutDashboard size={16} />
+                      <span>职业规划</span>
+                  </Link>
+                  <Link
+                     to="/career-chat"
+                     onClick={() => setIsMenuOpen(false)}
+                     className="flex items-center gap-3 px-3 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors text-left"
+                  >
+                      <Zap size={16} />
+                      <span>职业对话</span>
+                  </Link>
+                  <div className="h-px bg-zinc-100 dark:bg-white/5 my-1"></div>
+                 <button 
+                    onClick={() => { onOpenProfile(); setIsMenuOpen(false); }}
+                    className="flex items-center gap-3 px-3 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors text-left"
                 >
                     <User size={16} />
                     <span>我的档案</span>
@@ -248,9 +266,10 @@ const App: React.FC = () => {
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 flex flex-col gap-1">
-               <div className="text-[11px] font-bold text-zinc-400 dark:text-neutral-600 uppercase tracking-widest px-3 mb-2 font-mono">Tools</div>
+             <nav className="flex-1 flex flex-col gap-1">
+                <div className="text-[11px] font-bold text-zinc-400 dark:text-neutral-600 uppercase tracking-widest px-3 mb-2 font-mono">Tools</div>
                <SidebarItem to="/" label="职业规划" icon={LayoutDashboard} />
+               <SidebarItem to="/career-chat" label="职业对话" icon={Zap} />
                <SidebarItem to="/resume" label="简历工坊" icon={FileText} />
                <SidebarItem to="/jobs" label="机会矩阵" icon={Briefcase} />
                <SidebarItem to="/treehole" label="树洞时刻" icon={Coffee} />
@@ -280,9 +299,11 @@ const App: React.FC = () => {
           <div className="flex-1 flex flex-col h-full relative min-w-0">
              <MobileHeader onOpenProfile={() => setIsProfileOpen(true)} onOpenSettings={() => setIsSettingsOpen(!isSettingsOpen)} />
              <main className="flex-1 relative overflow-hidden pt-14 md:pt-0 bg-white dark:bg-[#09090b] transition-colors duration-300">
-                <Routes>
-                  <Route path="/" element={<CareerChatPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
-                  <Route path="/resume" element={<ResumeEntryPage />} />
+                 <Routes>
+                    <Route path="/" element={<CareerPlanningPage />} />
+                    <Route path="/career" element={<CareerPlanningPage />} />
+                    <Route path="/career-chat" element={<CareerChatPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
+                   <Route path="/resume" element={<ResumeEntryPage />} />
                   <Route path="/resume/analytics" element={<ResumeAnalyticsPage />} />
                   <Route path="/resume/generate" element={<ResumeGeneratePage />} />
                   <Route path="/resume/optimize" element={<ResumeOptimizePage />} />

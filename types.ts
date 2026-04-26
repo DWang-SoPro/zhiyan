@@ -125,3 +125,23 @@ export interface BackendResponse {
 
 // Resume Mode Types
 export type { ResumeMode } from './types/resume';
+
+// Career Assessment Types
+export type {
+  HollandType,
+  HollandTypeInfo,
+  HollandAssessmentResult,
+  CareerValue,
+  ValueAssessmentResult,
+  CompetencyCategory,
+  CompetencyItem,
+  CompetencyAssessmentResult,
+  BackgroundInfo,
+  AssessmentPhase,
+  AssessmentState,
+  CareerRecommendation,
+  GrowthDimension,
+  RadarScore,
+  GrowthAdvice,
+  CareerAssessmentReport,
+} from './types/careerAssessment';
