@@ -101,37 +101,34 @@ pnpm run dev
 - **前端**: http://localhost:5173
 - **后端 API**: http://localhost:3001
 - **健康检查**: http://localhost:3001/api/health
+- **前端 API 代理**: 开发环境已将 `/api` 代理到 `http://localhost:3001`，前后端分开启动时也可直接从前端调用本地 API。
 
 ---
 
 ## 📁 项目结构
 
 ```
-├── src/                    # 前端源码
-│   ├── components/         # React 组件
-│   │   ├── CopilotChat.tsx        # Copilot 对话组件
-│   │   ├── AutopilotPanel.tsx     # Autopilot 控制面板
-│   │   ├── LiveLatexPreview.tsx   # LaTeX 实时预览
-│   │   ├── ModeToggle.tsx         # 双模式切换
-│   │   ├── I18nProvider.tsx       # 国际化 Provider
-│   │   ├── SkillGapMatrix.tsx     # 技能差距矩阵
-│   │   ├── MatchRadarChart.tsx    # 匹配雷达图
-│   │   ├── ScoreReport.tsx        # 评分报告
-│   │   └── VersionHistory.tsx     # 版本历史
-│   ├── config/             # 配置文件
-│   │   └── industries.ts   # 行业配置
-│   ├── services/           # 业务逻辑
-│   │   ├── versionService.ts      # 版本管理
-│   │   └── analyticsService.ts    # 数据分析
-│   ├── i18n/               # 国际化
-│   │   ├── zh-CN.json      # 中文
-│   │   └── en-US.json      # 英文
-│   └── pages/              # 页面组件
-│       └── ResumeAnalyticsPage.tsx  # 简历分析页
+├── App.tsx                 # 前端路由与应用入口
+├── components/             # React 组件
+│   ├── career/             # 职业规划 2.0 评估、报告、雷达图组件
+│   └── ...                 # 简历工坊、机会矩阵等通用组件
+├── constants/              # 业务常量（职业测评数据等）
+├── hooks/                  # React hooks
+├── i18n/                   # 国际化
+├── pages/                  # 页面组件
+│   ├── CareerPlanningPage.tsx  # 职业规划 2.0 主页面
+│   └── ...
+├── services/               # 前端服务层
+│   ├── careerAssessmentService.ts # 职业规划评估 API、解析与持久化
+│   └── ...
+├── types/                  # 模块化类型定义
+│   ├── careerAssessment.ts # 职业规划评估/报告类型
+│   └── resume.ts
 ├── server/                 # 后端源码
 │   ├── server.js           # Express 服务入口
 │   ├── api.js              # API 路由处理
 │   ├── agents.js           # AI Agent 配置
+│   ├── careerAssessment.js # 职业规划评估 API
 │   ├── resumeParser.js     # 简历解析 (PDF/DOCX)
 │   └── scoringEngine.js    # 评分引擎
 ├── test/                   # 测试文件
@@ -161,10 +158,12 @@ pnpm run test:e2e:headed  # 有头模式
 ```
 
 ### 当前测试状态
-- ✅ **79 个单元测试通过**
+- ✅ **80 个单元测试通过**
 - ✅ API 测试: 上传、诊断、评分接口
-- ✅ 组件测试: 技能矩阵、雷达图、评分报告、模式切换
-- ✅ E2E 测试: 完整用户流程
+- ✅ 组件测试: 技能矩阵、雷达图、评分报告、模式切换、职业规划主流程
+- ⚠️ E2E 测试: Playwright 脚本可用；代理修复后发布前建议重新运行 `pnpm run test:e2e`
+- ✅ 生产构建: `pnpm run build` 通过
+- ⚠️ 全量 `tsc --noEmit` 仍包含旧页面/旧测试别名相关类型债务，新增职业规划链路已通过相关 LSP 与测试验证。
 
 ---
 
@@ -220,6 +219,17 @@ Content-Type: multipart/form-data
 file: <PDF or DOCX file>
 ```
 
+### 职业规划评估
+```http
+POST /api/career/holland-interpret
+POST /api/career/values-interpret
+POST /api/career/competency-interpret
+POST /api/career/generate-report
+POST /api/career/generate-growth
+```
+
+职业规划接口采用 SSE 流式返回。前端服务层会优先解析模型返回的 JSON 报告/成长建议，并在模型输出非标准文本时保留文本 fallback；如果后端返回 `data.error`，前端会抛出真实错误并进入重试/错误提示流程。
+
 ---
 
 ## 🛡️ 安全特性
@@ -270,12 +280,10 @@ file: <PDF or DOCX file>
 
 ### 已完成
 - **简历工坊 2.0** (resume-workshop-2.0.md) — T1-T34 + F1-F4 ✅ 100% 完成
+- **职业规划模块升级** (career-planner-upgrade.md) — AI 生涯规划定位 2.0 ✅ 已完成主链路与稳定性修复
 
-### 待启动
-- **职业规划模块升级** (career-planner-upgrade.md) — T1-T16 + F1-F4
-  - 计划文件: `.sisyphus/plans/career-planner-upgrade.md`
-  - Momus 审核: ✅ 已通过
-  - **下次继续**: 输入 `/start-work` 即可唤起 Sisyphus 加载此计划
+### 当前重点
+- 继续收敛旧页面与旧测试的 TypeScript 类型债务，目标是让全量 `npx tsc --noEmit` 达到零错误。
 
 ---
 
