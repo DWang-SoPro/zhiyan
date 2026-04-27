@@ -1,0 +1,176 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "职言" [ref=e6] [cursor=pointer]:
+      - /url: "#/"
+      - img [ref=e7]
+      - generic [ref=e11]: 职言
+    - navigation [ref=e12]:
+      - generic [ref=e13]: Tools
+      - link "职业对话" [ref=e14] [cursor=pointer]:
+        - /url: "#/"
+        - img [ref=e15]
+        - generic [ref=e20]: 职业对话
+      - link "职业规划" [ref=e21] [cursor=pointer]:
+        - /url: "#/career"
+        - img [ref=e22]
+        - generic [ref=e24]: 职业规划
+      - link "简历工坊" [ref=e25] [cursor=pointer]:
+        - /url: "#/resume"
+        - img [ref=e26]
+        - generic [ref=e29]: 简历工坊
+      - link "机会矩阵" [ref=e30] [cursor=pointer]:
+        - /url: "#/jobs"
+        - img [ref=e31]
+        - generic [ref=e34]: 机会矩阵
+      - link "树洞时刻" [ref=e35] [cursor=pointer]:
+        - /url: "#/treehole"
+        - img [ref=e36]
+        - generic [ref=e39]: 树洞时刻
+    - generic [ref=e40]:
+      - button "设置" [ref=e41] [cursor=pointer]:
+        - img [ref=e42]
+        - generic [ref=e45]: 设置
+      - button "ME 我的档案 Free Plan" [ref=e46] [cursor=pointer]:
+        - generic [ref=e47]: ME
+        - generic [ref=e48]:
+          - generic [ref=e49]: 我的档案
+          - generic [ref=e50]: Free Plan
+  - main [ref=e52]:
+    - generic [ref=e349]:
+      - generic [ref=e350]:
+        - generic [ref=e351]:
+          - generic [ref=e353]:
+            - generic [ref=e355]:
+              - img [ref=e356]
+              - generic [ref=e360]: 职业目标
+            - generic [ref=e361]:
+              - 'textbox "例如: 成为全栈架构师" [ref=e362]'
+              - button "保存" [ref=e363] [cursor=pointer]
+          - generic [ref=e366]:
+            - img [ref=e368]
+            - generic [ref=e371]:
+              - generic [ref=e372]: CCAI
+              - paragraph [ref=e376]: 以终为始，你要去的地方决定了前进的方向。如果你有清晰的职业目标，请告诉我。如果你对未来还有点模糊，我来陪你一起探索吧。
+              - generic [ref=e377]:
+                - button "测测我的MBTI" [ref=e378] [cursor=pointer]:
+                  - img [ref=e380]
+                  - generic [ref=e382]: 测测我的MBTI
+                - button "评估我的技能" [ref=e383] [cursor=pointer]:
+                  - img [ref=e385]
+                  - generic [ref=e387]: 评估我的技能
+                - button "设定职业目标" [ref=e388] [cursor=pointer]:
+                  - img [ref=e390]
+                  - generic [ref=e392]: 设定职业目标
+        - generic [ref=e395]:
+          - generic [ref=e397]:
+            - button "定位" [ref=e398] [cursor=pointer]:
+              - img [ref=e399]
+              - generic [ref=e405]: 定位
+            - button "规划" [ref=e406] [cursor=pointer]:
+              - img [ref=e407]
+              - generic [ref=e409]: 规划
+          - generic [ref=e411]:
+            - generic [ref=e412]:
+              - generic [ref=e413]:
+                - heading "CCAI 职业定位罗盘" [level=3] [ref=e414]:
+                  - img [ref=e415]
+                  - text: CCAI 职业定位罗盘
+                - generic [ref=e423]: 扫描中...
+              - paragraph [ref=e424]: 三维定位系统 // v3.1 MAX
+            - img [ref=e426]:
+              - generic [ref=e431]:
+                - generic [ref=e432]: 核心_01
+                - generic [ref=e433]: 一致性
+              - generic [ref=e434]:
+                - generic [ref=e435]: 核心_02
+                - generic [ref=e436]: 整合度
+              - generic [ref=e437]:
+                - generic [ref=e438]: 核心_03
+                - generic [ref=e439]: 匹配度
+              - generic [ref=e440]:
+                - generic [ref=e444]: 内驱力
+                - generic [ref=e445]: 兴趣/性格
+                - generic [ref=e446]: MBTI & Values
+              - generic [ref=e447]:
+                - generic [ref=e451]: 竞争力
+                - generic [ref=e452]: 能力/背景
+                - generic [ref=e453]: Skills Pending
+              - generic [ref=e454]:
+                - generic [ref=e458]: 宏观面
+                - generic [ref=e459]: 机会/目标
+                - generic [ref=e460]: Defining...
+            - generic [ref=e462]:
+              - generic [ref=e463]:
+                - generic [ref=e464]: 数据完整度
+                - generic [ref=e465]: 10%
+              - generic [ref=e466]:
+                - generic [ref=e469]:
+                  - generic [ref=e470]:
+                    - generic [ref=e471]: 内驱力 (Interest)
+                    - generic [ref=e472]: 需补充性格/MBTI
+                  - generic [ref=e473]: Scanning...
+                - generic [ref=e476]:
+                  - generic [ref=e477]:
+                    - generic [ref=e478]: 竞争力 (Ability)
+                    - generic [ref=e479]: 需补充学历/技能栈
+                  - generic [ref=e480]: Scanning...
+                - generic [ref=e483]:
+                  - generic [ref=e484]:
+                    - generic [ref=e485]: 宏观面 (Goal)
+                    - generic [ref=e486]: 需补充职业目标/薪资
+                  - generic [ref=e487]: Scanning...
+      - generic [ref=e491]:
+        - button [ref=e492] [cursor=pointer]:
+          - img [ref=e493]
+        - textbox "输入你的背景、兴趣与野心..." [ref=e495]
+        - generic [ref=e496]:
+          - button [ref=e497] [cursor=pointer]:
+            - img [ref=e498]
+          - button [disabled] [ref=e501]:
+            - img [ref=e502]
+  - generic [ref=e297]:
+    - generic [ref=e299]:
+      - img [ref=e300]
+      - heading "欢迎来到职言" [level=2] [ref=e302]
+    - generic [ref=e303]:
+      - generic [ref=e304]: 为了提供精准建议，请完善基础档案。
+      - generic [ref=e305]:
+        - generic [ref=e306]:
+          - generic [ref=e307]:
+            - generic [ref=e308]: 姓名 *
+            - generic [ref=e309]:
+              - img [ref=e310]
+              - textbox "称呼" [ref=e313]
+          - generic [ref=e314]:
+            - text: MBTI
+            - textbox "如 INTJ" [ref=e315]
+        - generic [ref=e316]:
+          - generic [ref=e317]:
+            - text: 学历
+            - combobox [ref=e318]:
+              - option "请选择" [selected]
+              - option "本科"
+              - option "硕士"
+              - option "博士"
+              - option "专科"
+          - generic [ref=e319]:
+            - text: 出生年月
+            - textbox [ref=e321]
+        - generic [ref=e322]:
+          - generic [ref=e323]:
+            - text: 院校
+            - generic [ref=e324]:
+              - img [ref=e325]
+              - textbox "院校名称" [ref=e330]
+          - generic [ref=e331]:
+            - text: 专业
+            - generic [ref=e332]:
+              - img [ref=e333]
+              - textbox "专业名称" [ref=e336]
+        - generic [ref=e337]:
+          - button "跳过" [ref=e338] [cursor=pointer]:
+            - img [ref=e339]
+            - generic [ref=e341]: 跳过
+          - button "开始体验" [ref=e342] [cursor=pointer]:
+            - img [ref=e343]
+            - generic [ref=e347]: 开始体验

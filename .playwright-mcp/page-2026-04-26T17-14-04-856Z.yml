@@ -1,0 +1,200 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "职言" [ref=e6] [cursor=pointer]:
+      - /url: "#/"
+      - img [ref=e7]
+      - generic [ref=e11]: 职言
+    - navigation [ref=e12]:
+      - generic [ref=e13]: Tools
+      - link "职业对话" [ref=e14] [cursor=pointer]:
+        - /url: "#/"
+        - img [ref=e15]
+        - generic [ref=e20]: 职业对话
+      - link "职业规划" [ref=e21] [cursor=pointer]:
+        - /url: "#/career"
+        - img [ref=e22]
+        - generic [ref=e24]: 职业规划
+      - link "简历工坊" [ref=e25] [cursor=pointer]:
+        - /url: "#/resume"
+        - img [ref=e26]
+        - generic [ref=e29]: 简历工坊
+      - link "机会矩阵" [ref=e30] [cursor=pointer]:
+        - /url: "#/jobs"
+        - img [ref=e31]
+        - generic [ref=e34]: 机会矩阵
+      - link "树洞时刻" [ref=e35] [cursor=pointer]:
+        - /url: "#/treehole"
+        - img [ref=e36]
+        - generic [ref=e39]: 树洞时刻
+    - generic [ref=e40]:
+      - button "设置" [ref=e41] [cursor=pointer]:
+        - img [ref=e42]
+        - generic [ref=e45]: 设置
+      - button "ME 我的档案 Free Plan" [ref=e46] [cursor=pointer]:
+        - generic [ref=e47]: ME
+        - generic [ref=e48]:
+          - generic [ref=e49]: 我的档案
+          - generic [ref=e50]: Free Plan
+  - main [ref=e52]:
+    - generic [ref=e55]:
+      - generic [ref=e56]:
+        - generic [ref=e57]:
+          - generic [ref=e58]:
+            - generic [ref=e59]:
+              - generic [ref=e60]:
+                - img [ref=e61]
+                - text: Wave 2 · Task 11 · Assessment Engine
+              - generic [ref=e63]:
+                - heading "4 步职业评估流程引擎" [level=1] [ref=e64]
+                - paragraph [ref=e65]: 依次完成兴趣、价值观、能力与背景收集，系统会自动保存进度，并在全部完成后生成 AI 生涯规划报告。
+            - generic [ref=e66]:
+              - generic [ref=e67]: 当前步骤 1/4 · 霍兰德职业兴趣
+              - generic [ref=e68]: 已完成 0/4
+          - button "上一步" [disabled] [ref=e70]:
+            - img [ref=e71]
+            - text: 上一步
+        - generic [ref=e75]:
+          - generic [ref=e76]:
+            - generic [ref=e77]:
+              - img [ref=e78]
+              - text: Holland 职业兴趣测评
+            - generic [ref=e80]:
+              - heading "先锁定你最有感觉的任务角色" [level=2] [ref=e81]
+              - paragraph [ref=e82]: 了解自己的职业兴趣，能帮你看清适合的方向、少走弯路、未来学得开心、做得长久。清晰的兴趣定位会直接影响你专业发展、实习选择、求职方向，是生涯规划最关键的第一步。
+            - generic [ref=e83]:
+              - paragraph [ref=e84]: 中秋花车巡游任务招募
+              - paragraph [ref=e85]: 6 大任务组（不可重复，选前 3 项）：创意设计组｜艺术型 A：设计花车、图案、灯光装饰；调研策划组｜研究型 I：资料分析、方案撰写、流程优化；技术搭建组｜现实型 R：结构组装、设备调试、落地执行；表演组织组｜社会型 S：节目组织、观众引导、服务他人；统筹指挥组｜企业型 E：任务分配、进度把控、带队推进；文案宣传组｜常规型 C：文案撰写、信息整理、规则执行
+              - paragraph [ref=e86]: 请选择最想做的 ①______ ②______ ③______（代码）
+          - generic [ref=e87]:
+            - generic [ref=e88]:
+              - generic [ref=e89]:
+                - heading "选择并排序" [level=3] [ref=e90]
+                - paragraph [ref=e91]: 已选择 0 / 3，点击卡片选择，再用箭头调整优先级
+              - generic [ref=e92]: Top 3
+            - generic [ref=e95]:
+              - button "技术搭建组 现实型 R 结构组装、设备调试、落地执行" [ref=e97] [cursor=pointer]:
+                - img [ref=e99]
+                - generic [ref=e101]:
+                  - generic [ref=e102]:
+                    - generic [ref=e103]: 技术搭建组
+                    - generic [ref=e104]: 现实型 R
+                  - generic [ref=e105]: 结构组装、设备调试、落地执行
+              - button "调研策划组 研究型 I 资料分析、方案撰写、流程优化" [ref=e107] [cursor=pointer]:
+                - img [ref=e109]
+                - generic [ref=e111]:
+                  - generic [ref=e112]:
+                    - generic [ref=e113]: 调研策划组
+                    - generic [ref=e114]: 研究型 I
+                  - generic [ref=e115]: 资料分析、方案撰写、流程优化
+              - button "创意设计组 艺术型 A 设计花车、图案、灯光装饰" [ref=e117] [cursor=pointer]:
+                - img [ref=e119]
+                - generic [ref=e121]:
+                  - generic [ref=e122]:
+                    - generic [ref=e123]: 创意设计组
+                    - generic [ref=e124]: 艺术型 A
+                  - generic [ref=e125]: 设计花车、图案、灯光装饰
+              - button "表演组织组 社会型 S 节目组织、观众引导、服务他人" [ref=e127] [cursor=pointer]:
+                - img [ref=e129]
+                - generic [ref=e131]:
+                  - generic [ref=e132]:
+                    - generic [ref=e133]: 表演组织组
+                    - generic [ref=e134]: 社会型 S
+                  - generic [ref=e135]: 节目组织、观众引导、服务他人
+              - button "统筹指挥组 企业型 E 任务分配、进度把控、带队推进" [ref=e137] [cursor=pointer]:
+                - img [ref=e139]
+                - generic [ref=e141]:
+                  - generic [ref=e142]:
+                    - generic [ref=e143]: 统筹指挥组
+                    - generic [ref=e144]: 企业型 E
+                  - generic [ref=e145]: 任务分配、进度把控、带队推进
+              - button "文案宣传组 常规型 C 文案撰写、信息整理、规则执行" [ref=e147] [cursor=pointer]:
+                - img [ref=e149]
+                - generic [ref=e151]:
+                  - generic [ref=e152]:
+                    - generic [ref=e153]: 文案宣传组
+                    - generic [ref=e154]: 常规型 C
+                  - generic [ref=e155]: 文案撰写、信息整理、规则执行
+          - generic [ref=e157]:
+            - generic [ref=e158]: 当前排序：
+            - generic [ref=e159]: 请从 6 个任务组中选择你的 Top 3。
+      - complementary [ref=e160]:
+        - generic [ref=e161]:
+          - generic [ref=e163]:
+            - img [ref=e165]
+            - generic [ref=e169]:
+              - heading "职业定位面板" [level=2] [ref=e170]
+              - paragraph [ref=e171]: 3-Circle Positioning
+          - button "收起职业规划进度面板" [expanded] [ref=e172] [cursor=pointer]:
+            - img [ref=e173]
+        - generic [ref=e175]:
+          - generic [ref=e176]:
+            - generic [ref=e177]:
+              - generic [ref=e178]:
+                - paragraph [ref=e179]: 定位罗盘
+                - heading "三圈交汇模型" [level=3] [ref=e180]
+              - generic [ref=e181]: 扫描中
+            - img "职业兴趣、职业驱动力、职业胜任力三圈定位图" [ref=e183]:
+              - generic [ref=e188]:
+                - generic [ref=e192]: 兴趣倾向
+                - generic [ref=e193]: 职业兴趣
+                - generic [ref=e194]: Holland Pending
+              - generic [ref=e195]:
+                - generic [ref=e198]: 职业价值观
+                - generic [ref=e199]: 职业驱动力
+                - generic [ref=e200]: Values Pending
+              - generic [ref=e201]:
+                - generic [ref=e204]: 能力+背景
+                - generic [ref=e205]: 职业胜任力
+                - generic [ref=e206]: Ability Pending
+          - generic [ref=e207]:
+            - generic [ref=e208]:
+              - generic [ref=e209]:
+                - paragraph [ref=e210]: Assessment Pipeline
+                - heading "4 步进度条" [level=3] [ref=e211]
+              - generic [ref=e212]: 0/4
+            - generic [ref=e213]:
+              - generic [ref=e214]:
+                - progressbar
+              - generic [ref=e216]: 0%
+            - generic [ref=e217]:
+              - generic [ref=e220]:
+                - img [ref=e222]
+                - generic [ref=e226]:
+                  - generic [ref=e227]:
+                    - generic [ref=e228]: 职业兴趣
+                    - generic [ref=e229]: 进行中
+                  - paragraph [ref=e230]:
+                    - img [ref=e231]
+                    - generic [ref=e234]: 兴趣数据正在采集
+              - generic [ref=e237]:
+                - img [ref=e239]
+                - generic [ref=e241]:
+                  - generic [ref=e242]:
+                    - generic [ref=e243]: 职业驱动力
+                    - generic [ref=e244]: 未开始
+                  - paragraph [ref=e245]:
+                    - img [ref=e246]
+                    - generic [ref=e249]: 驱动力数据等待采集
+              - generic [ref=e252]:
+                - img [ref=e254]
+                - generic [ref=e260]:
+                  - generic [ref=e261]:
+                    - generic [ref=e262]: 优势能力
+                    - generic [ref=e263]: 未开始
+                  - paragraph [ref=e264]:
+                    - img [ref=e265]
+                    - generic [ref=e268]: 能力数据等待采集
+              - generic [ref=e270]:
+                - img [ref=e272]
+                - generic [ref=e275]:
+                  - generic [ref=e276]:
+                    - generic [ref=e277]: 专业背景
+                    - generic [ref=e278]: 未开始
+                  - paragraph [ref=e279]:
+                    - img [ref=e280]
+                    - generic [ref=e283]: 背景数据等待采集
+          - generic [ref=e284]:
+            - generic [ref=e285]:
+              - img [ref=e286]
+              - text: 当前定位信号
+            - text: 下一步聚焦「职业兴趣」，完成后定位圈会自动点亮。

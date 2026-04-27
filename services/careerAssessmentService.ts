@@ -39,6 +39,169 @@ interface RetryConfig {
   backoffMs: number;
 }
 
+type JsonRecord = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is JsonRecord => (
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+);
+
+const getStringField = (source: JsonRecord, keys: string[]): string => {
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+
+  return '';
+};
+
+const getNumberField = (source: JsonRecord, keys: string[]): number | null => {
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = Number(value.replace(/[^\d.]/g, ''));
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+
+  return null;
+};
+
+const findBalancedJson = (text: string, startIndex: number): string | null => {
+  const opening = text[startIndex];
+  const closing = opening === '{' ? '}' : ']';
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let index = startIndex; index < text.length; index += 1) {
+    const char = text[index];
+
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+
+    if (char === '\\') {
+      escaped = true;
+      continue;
+    }
+
+    if (char === '"') {
+      inString = !inString;
+      continue;
+    }
+
+    if (inString) continue;
+
+    if (char === opening) depth += 1;
+    if (char === closing) depth -= 1;
+
+    if (depth === 0) {
+      return text.slice(startIndex, index + 1);
+    }
+  }
+
+  return null;
+};
+
+const parseJsonFromText = (text: string): unknown | null => {
+  const fencedMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidates = fencedMatch ? [fencedMatch[1], text] : [text];
+
+  for (const candidate of candidates) {
+    const startIndexes = [candidate.indexOf('{'), candidate.indexOf('[')]
+      .filter((index) => index >= 0)
+      .sort((left, right) => left - right);
+
+    for (const startIndex of startIndexes) {
+      const jsonText = findBalancedJson(candidate, startIndex);
+      if (!jsonText) continue;
+
+      try {
+        return JSON.parse(jsonText) as unknown;
+      } catch (error) {
+        console.debug('[CareerAssessment] Ignored malformed JSON candidate:', error);
+      }
+    }
+  }
+
+  return null;
+};
+
+const normalizeRecommendation = (value: unknown): CareerRecommendation | null => {
+  if (!isRecord(value)) return null;
+
+  const jobTitle = getStringField(value, ['jobTitle', '岗位名称', 'targetJob', 'title', 'name']);
+  if (!jobTitle) return null;
+
+  const rawScore = getNumberField(value, ['matchScore', '匹配度分数', 'score', '匹配度']) ?? 0;
+
+  return {
+    jobTitle,
+    requirements: getStringField(value, ['requirements', '岗位要求', 'requirement']),
+    tasks: getStringField(value, ['tasks', '岗位核心任务', '核心任务']),
+    matchRationale: getStringField(value, ['matchRationale', '匹配依据', '匹配理由', 'rationale']),
+    matchScore: Math.min(100, Math.max(0, Math.round(rawScore))),
+  };
+};
+
+const parseJsonRecommendations = (text: string): CareerRecommendation[] => {
+  const parsed = parseJsonFromText(text);
+  const source = isRecord(parsed) ? parsed.recommendations : parsed;
+  if (!Array.isArray(source)) return [];
+
+  return source
+    .map(normalizeRecommendation)
+    .filter((item): item is CareerRecommendation => Boolean(item))
+    .slice(0, 5);
+};
+
+const normalizeRadarScores = (value: unknown): RadarScore[] => {
+  if (Array.isArray(value)) {
+    return value
+      .map((item): RadarScore | null => {
+        if (!isRecord(item)) return null;
+        const dimension = item.dimension;
+        const score = getNumberField(item, ['score', '分数']);
+        if (!Object.values(GrowthDimension).includes(dimension as GrowthDimension) || score === null) return null;
+
+        return {
+          dimension: dimension as GrowthDimension,
+          score: Math.min(10, Math.max(0, score)),
+        };
+      })
+      .filter((item): item is RadarScore => Boolean(item));
+  }
+
+  if (!isRecord(value)) return [];
+
+  return Object.values(GrowthDimension)
+    .map((dimension): RadarScore | null => {
+      const score = getNumberField(value, [dimension]);
+      if (score === null) return null;
+      return { dimension, score: Math.min(10, Math.max(0, score)) };
+    })
+    .filter((item): item is RadarScore => Boolean(item));
+};
+
+const parseJsonGrowthAdvice = (text: string): GrowthAdvice | null => {
+  const parsed = parseJsonFromText(text);
+  const source = isRecord(parsed) && isRecord(parsed.growthAdvice) ? parsed.growthAdvice : parsed;
+  if (!isRecord(source)) return null;
+
+  const radarScores = normalizeRadarScores(source.radarScores ?? source.radar ?? source.scores);
+
+  return {
+    learning: getStringField(source, ['learning', '学习提升建议', '学习']),
+    research: getStringField(source, ['research', '课题研究与学术提升', '课题', '研究']),
+    practice: getStringField(source, ['practice', '实践锻炼建议', '实践']),
+    internship: getStringField(source, ['internship', '实习方向建议', '实习']),
+    longTermPath: getStringField(source, ['longTermPath', '长期职业路径', '长期']),
+    radarScores,
+  };
+};
+
 async function fetchWithRetry<T>(
   endpoint: string,
   options: RequestInit & { responseType?: 'json' | 'stream' | 'text' },
@@ -113,11 +276,18 @@ async function handleStreamResponse(response: Response): Promise<string> {
 
     try {
       const data = JSON.parse(trimmed.replace(/^data:\s*/, ''));
+      if (typeof data.error === 'string' && data.error.trim()) {
+        throw new Error(data.error.trim());
+      }
       if (typeof data.content === 'string') {
         fullText += data.content;
       }
-    } catch {
-      // Malformed completed lines are ignored; incomplete lines remain buffered below.
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) {
+        throw error;
+      }
+
+      console.debug('[CareerAssessment] Ignored malformed SSE line:', error);
     }
   };
 
@@ -249,6 +419,11 @@ export async function generateReport(state: AssessmentState): Promise<CareerReco
     }
   );
 
+  const jsonRecommendations = parseJsonRecommendations(text);
+  if (jsonRecommendations.length > 0) {
+    return jsonRecommendations;
+  }
+
   // Parse career recommendations from text
   // Expected format per recommendation:
   // 岗位名称: XXX
@@ -335,6 +510,19 @@ export async function generateGrowth(
       responseType: 'stream',
     }
   );
+
+  const jsonAdvice = parseJsonGrowthAdvice(text);
+  if (jsonAdvice) {
+    const fallbackScores = Object.values(GrowthDimension).map((dimension) => ({
+      dimension,
+      score: 5,
+    }));
+
+    return {
+      ...jsonAdvice,
+      radarScores: jsonAdvice.radarScores.length ? jsonAdvice.radarScores : fallbackScores,
+    };
+  }
 
   // Parse growth advice from text
   // Expected format:

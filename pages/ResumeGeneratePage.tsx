@@ -142,14 +142,14 @@ const ResumeGeneratePage: React.FC = () => {
         setDetectedIndustry(detected);
         // 只有当行业发生变化时才更新
         if (detected.id !== resumeData.meta.targetIndustry) {
-          setData(prevData => ({
-            ...prevData,
-            meta: { ...prevData.meta, targetIndustry: detected.id }
-          }));
+          setData({
+            ...resumeData,
+            meta: { ...resumeData.meta, targetIndustry: detected.id }
+          });
         }
       }
     }
-  }, [resumeData.meta.targetPosition, resumeData.meta.targetIndustry]);
+  }, [resumeData, resumeData.meta.targetPosition, resumeData.meta.targetIndustry, setData]);
 
   // 监听简历数据变化，触发预览高亮动效
   useEffect(() => {

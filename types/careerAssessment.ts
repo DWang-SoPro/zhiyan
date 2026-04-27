@@ -152,5 +152,6 @@ export interface CareerPlanningReportData {
   selectedReportIndex?: number;
   assessmentState: AssessmentState;
   growthAdvice?: GrowthAdvice;
+  growthAdviceByJob?: Record<string, GrowthAdvice>;
   generatedAt: string;
 }

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CareerRadarChart } from './CareerRadarChart';
 import { GrowthAdvice } from './GrowthAdvice';
 import { ReportFooter } from './ReportFooter';
+import { generateGrowth } from '../../services/careerAssessmentService';
 import {
   CareerPlanningReportData,
   CareerRecommendation,
@@ -34,6 +35,8 @@ const DIMENSION_LABELS: Record<GrowthDimension, string> = {
   [GrowthDimension.PRACTICE_MATCH]: '实践经历匹配度',
   [GrowthDimension.STRENGTH_FIT]: '优势能力契合度',
 };
+
+const CAREER_REPORT_STORAGE_KEY = 'ccai_career_planning_report';
 
 const clampScore = (score: number) => Math.min(10, Math.max(0, score));
 
@@ -68,6 +71,10 @@ const fallbackGrowthAdvice = (matchScore: number, jobTitle: string): GrowthAdvic
     score: clampScore(Math.round(matchScore / 12) + 2 + (index % 2)),
   })),
 });
+
+const getErrorMessage = (error: unknown, fallback: string) => (
+  error instanceof Error ? error.message : fallback
+);
 
 const buildUserScores = (data: CareerPlanningReportData, report: CareerRecommendation): RadarScore[] => {
   const { assessmentState } = data;
@@ -116,21 +123,73 @@ export const CareerReport: React.FC<CareerReportProps> = ({ data, onRestart }) =
     Math.max(data.selectedReportIndex ?? 0, 0),
     Math.max(recommendations.length - 1, 0),
   ));
+  const [growthAdviceByJob, setGrowthAdviceByJob] = useState<Record<string, GrowthAdviceData>>(() => ({
+    ...(data.growthAdviceByJob ?? {}),
+    ...(data.growthAdvice && data.report.jobTitle ? { [data.report.jobTitle]: data.growthAdvice } : {}),
+  }));
+  const [loadingGrowthFor, setLoadingGrowthFor] = useState<string | null>(null);
+  const [growthError, setGrowthError] = useState<string | null>(null);
   const report = recommendations[selectedReportIndex] ?? data.report;
+  const storedGrowthAdvice = growthAdviceByJob[report.jobTitle];
 
   const normalizedStoredGrowthAdvice = useMemo(() => {
-    if (!data.growthAdvice) return null;
+    if (!storedGrowthAdvice) return null;
 
     return {
-      ...data.growthAdvice,
-      learning: data.growthAdvice.learning || '',
-      research: data.growthAdvice.research || '',
-      practice: data.growthAdvice.practice || '',
-      internship: data.growthAdvice.internship || '',
-      longTermPath: data.growthAdvice.longTermPath || '',
-      radarScores: isRadarScoreArray(data.growthAdvice.radarScores) ? data.growthAdvice.radarScores : [],
+      ...storedGrowthAdvice,
+      learning: storedGrowthAdvice.learning || '',
+      research: storedGrowthAdvice.research || '',
+      practice: storedGrowthAdvice.practice || '',
+      internship: storedGrowthAdvice.internship || '',
+      longTermPath: storedGrowthAdvice.longTermPath || '',
+      radarScores: isRadarScoreArray(storedGrowthAdvice.radarScores) ? storedGrowthAdvice.radarScores : [],
     };
-  }, [data.growthAdvice]);
+  }, [storedGrowthAdvice]);
+
+  const handleSelectReport = async (index: number) => {
+    const nextReport = recommendations[index];
+    if (!nextReport) return;
+
+    setSelectedReportIndex(index);
+    setGrowthError(null);
+
+    const persistSelection = (nextGrowthAdviceByJob: Record<string, GrowthAdviceData>) => {
+      if (typeof window === 'undefined') return;
+
+      try {
+        localStorage.setItem(CAREER_REPORT_STORAGE_KEY, JSON.stringify({
+          ...data,
+          selectedReportIndex: index,
+          growthAdviceByJob: nextGrowthAdviceByJob,
+          growthAdvice: nextGrowthAdviceByJob[nextReport.jobTitle] ?? data.growthAdvice,
+        }));
+      } catch (error) {
+        console.error('[CareerReport] Failed to persist report selection:', error);
+      }
+    };
+
+    if (growthAdviceByJob[nextReport.jobTitle]) {
+      persistSelection(growthAdviceByJob);
+      return;
+    }
+
+    setLoadingGrowthFor(nextReport.jobTitle);
+    try {
+      const nextAdvice = await generateGrowth(nextReport, {
+        ...assessmentState,
+        phase: assessmentState.phase,
+      });
+      setGrowthAdviceByJob((prev) => {
+        const next = { ...prev, [nextReport.jobTitle]: nextAdvice };
+        persistSelection(next);
+        return next;
+      });
+    } catch (error) {
+      setGrowthError(getErrorMessage(error, '该岗位成长建议生成失败，已展示临时建议。'));
+    } finally {
+      setLoadingGrowthFor(null);
+    }
+  };
 
   const growthAdvice = useMemo(
     () => {
@@ -239,7 +298,7 @@ export const CareerReport: React.FC<CareerReportProps> = ({ data, onRestart }) =
                   <button
                     key={`${item.jobTitle}-${index}`}
                     type="button"
-                    onClick={() => setSelectedReportIndex(index)}
+                    onClick={() => void handleSelectReport(index)}
                     className={`rounded-2xl border p-4 text-left transition ${active
                       ? 'border-emerald-300 bg-emerald-50 shadow-sm dark:border-emerald-400/30 dark:bg-emerald-500/10'
                       : 'border-zinc-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/50 dark:border-white/10 dark:bg-white/5 dark:hover:border-emerald-400/20 dark:hover:bg-emerald-500/5'
@@ -330,6 +389,11 @@ export const CareerReport: React.FC<CareerReportProps> = ({ data, onRestart }) =
           <div className="flex justify-center">
             <CareerRadarChart userScores={userScores} targetScores={targetScores} size={340} title="当前能力 vs 目标岗位" />
           </div>
+          {(loadingGrowthFor || growthError) && (
+            <p className="mt-4 text-center text-sm text-zinc-500 dark:text-zinc-400">
+              {loadingGrowthFor ? `正在生成「${loadingGrowthFor}」的成长建议...` : growthError}
+            </p>
+          )}
         </section>
 
         <GrowthAdvice growthAdvice={growthAdvice} userScores={userScores} targetScores={targetScores} />

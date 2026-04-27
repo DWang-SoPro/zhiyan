@@ -257,6 +257,9 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
           background: result,
         },
         growthAdvice: nextGrowthAdvice,
+        growthAdviceByJob: {
+          [primaryReport.jobTitle]: nextGrowthAdvice,
+        },
         generatedAt: new Date().toISOString(),
       };
 
@@ -291,6 +294,7 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
         background: backgroundInfo,
       },
       growthAdvice: growthAdvice ?? undefined,
+      growthAdviceByJob: finalReport && growthAdvice ? { [finalReport.jobTitle]: growthAdvice } : undefined,
       generatedAt: new Date().toISOString(),
     };
   }, [backgroundInfo, competencyResult, finalReport, growthAdvice, hollandResult, reportOptions, valueResult]);
@@ -411,7 +415,7 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
 
           {hasStarted && step === 4 && (
           <div className="space-y-5">
-            <BackgroundForm onComplete={handleBackgroundComplete} />
+            <BackgroundForm initialValue={backgroundInfo} onComplete={handleBackgroundComplete} />
 
             {finalReport && reportPayload && (
               <section className="rounded-[28px] border border-emerald-200 bg-emerald-50/60 p-5 shadow-sm dark:border-emerald-400/20 dark:bg-emerald-500/10">

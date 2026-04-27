@@ -176,10 +176,13 @@ function validateMessages(messages) {
  */
 async function streamDeepSeek(systemPrompt, messages, agentId, res) {
     console.log(`[LLM] Stream requested via ${LLM_CONFIG.provider} (${agentId})...`);
+    const writeStreamError = (message) => {
+        res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
+        res.end();
+    };
     
     if (!DEEPSEEK_API_KEY) {
-        res.write(`data: ${JSON.stringify({ content: 'LLM 未配置：缺少 `.env` 中的 `DEEPSEEK_API_KEY`。' })}\n\n`);
-        res.end();
+        writeStreamError('LLM 未配置：缺少 `.env` 中的 `DEEPSEEK_API_KEY`。');
         return;
     }
 
@@ -208,8 +211,7 @@ async function streamDeepSeek(systemPrompt, messages, agentId, res) {
             const errText = await response.text();
             const message = buildUpstreamErrorMessage(response.status, errText);
             console.error(`[LLM] Upstream error from ${LLM_CONFIG.provider}:`, response.status, errText);
-            res.write(`data: ${JSON.stringify({ content: message })}\n\n`);
-            res.end();
+            writeStreamError(message);
             return;
         }
 
@@ -255,10 +257,10 @@ async function streamDeepSeek(systemPrompt, messages, agentId, res) {
                          if (output) {
                              res.write(`data: ${JSON.stringify({ content: output })}\n\n`);
                          }
-                     } catch (e) {
-                         // 忽略 JSON 解析错误（通常是因为行不完整，已被 buffer 机制处理）
-                     }
-                 }
+                      } catch (e) {
+                          console.warn('[LLM] Ignored malformed SSE line:', e.message);
+                      }
+                  }
              }
         };
 
@@ -285,8 +287,7 @@ async function streamDeepSeek(systemPrompt, messages, agentId, res) {
         
     } catch (e) {
         console.error("DeepSeek Connection Error", e);
-        res.write(`data: ${JSON.stringify({ content: "Error: " + e.message })}\n\n`);
-        res.end();
+        writeStreamError("Error: " + e.message);
     }
 }
 

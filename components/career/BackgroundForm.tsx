@@ -23,6 +23,7 @@ import {
 import { BackgroundInfo } from '../../types/careerAssessment';
 
 interface BackgroundFormProps {
+  initialValue?: BackgroundInfo | null;
   onComplete: (result: BackgroundInfo) => void | Promise<void>;
 }
 
@@ -34,17 +35,18 @@ type FieldErrorState = {
   major?: string;
 };
 
-export const BackgroundForm: React.FC<BackgroundFormProps> = ({ onComplete }) => {
-  const [school, setSchool] = useState('');
-  const [grade, setGrade] = useState('');
-  const [major, setMajor] = useState('');
-  const [industries, setIndustries] = useState<string[]>([]);
-  const [cities, setCities] = useState<string[]>([]);
+export const BackgroundForm: React.FC<BackgroundFormProps> = ({ initialValue, onComplete }) => {
+  const [school, setSchool] = useState(initialValue?.school ?? '');
+  const [grade, setGrade] = useState(initialValue?.grade ?? '');
+  const [major, setMajor] = useState(initialValue?.major ?? '');
+  const [industries, setIndustries] = useState<string[]>(initialValue?.industries ?? []);
+  const [cities, setCities] = useState<string[]>(initialValue?.cities ?? []);
   const [salaryRange, setSalaryRange] = useState<[number, number]>([
-    DEFAULT_SALARY_REFERENCE.min / 1000,
-    DEFAULT_SALARY_REFERENCE.max / 1000,
+    initialValue?.salaryRange?.[0] ?? DEFAULT_SALARY_REFERENCE.min / 1000,
+    initialValue?.salaryRange?.[1] ?? DEFAULT_SALARY_REFERENCE.max / 1000,
   ]);
-  const [skillsAndCertifications, setSkillsAndCertifications] = useState('');
+  const [skills, setSkills] = useState(initialValue?.skills ?? '');
+  const [certifications, setCertifications] = useState(initialValue?.certifications ?? '');
   const [errors, setErrors] = useState<FieldErrorState>({});
   const [submitting, setSubmitting] = useState(false);
   const [loadingIndustries, setLoadingIndustries] = useState(false);
@@ -216,8 +218,8 @@ export const BackgroundForm: React.FC<BackgroundFormProps> = ({ onComplete }) =>
         industries,
         cities,
         salaryRange: normalizedSalaryRange,
-        skills: skillsAndCertifications.trim(),
-        certifications: skillsAndCertifications.trim(),
+        skills: skills.trim(),
+        certifications: certifications.trim(),
       });
     } finally {
       setSubmitting(false);
@@ -412,11 +414,20 @@ export const BackgroundForm: React.FC<BackgroundFormProps> = ({ onComplete }) =>
           </div>
         </FieldBlock>
 
-        <FieldBlock label="获得的技能/认证" icon={Wrench}>
+        <FieldBlock label="已掌握技能" icon={Wrench} helper="填写与目标岗位相关的软件、工具、语言或专业技能">
           <input
-            value={skillsAndCertifications}
-            onChange={(event) => setSkillsAndCertifications(event.target.value)}
-            placeholder="如：Python / SQL / 教师资格证 / CFA 一级"
+            value={skills}
+            onChange={(event) => setSkills(event.target.value)}
+            placeholder="如：Python / SQL / 数据分析 / 用户访谈"
+            className={inputClassName(false)}
+          />
+        </FieldBlock>
+
+        <FieldBlock label="证书/认证" icon={Wrench} helper="如暂无证书可留空，不会影响报告生成">
+          <input
+            value={certifications}
+            onChange={(event) => setCertifications(event.target.value)}
+            placeholder="如：教师资格证 / CFA 一级 / 普通话二甲 / 英语六级"
             className={inputClassName(false)}
           />
         </FieldBlock>

@@ -138,7 +138,20 @@ router.post('/generate-report', async (req, res) => {
 2. 匹配依据必须结合用户的霍兰德代码、价值观、能力、专业背景说明为什么适合
 3. 推荐要有差异性（不要5个都类似）
 4. 语言温暖、专业、适配大学生群体
-5. 输出为纯文本，不使用Markdown代码块`;
+5. 只输出合法 JSON，不使用 Markdown 代码块，不输出额外解释
+
+JSON Schema：
+{
+  "recommendations": [
+    {
+      "jobTitle": "岗位名称",
+      "requirements": "岗位要求，80-160字",
+      "tasks": "岗位核心任务，80-160字",
+      "matchRationale": "匹配依据，必须结合兴趣、价值观、能力和背景，120-220字",
+      "matchScore": 0
+    }
+  ]
+}`;
 
         const assessmentStr = JSON.stringify(assessment, null, 2);
         const messages = [
@@ -188,7 +201,24 @@ router.post('/generate-growth', async (req, res) => {
 1. 雷达分数要有计算逻辑说明
 2. 成长建议要与雷达图短板一一对应
 3. 语言温暖、专业、适配大学生群体
-4. 输出为纯文本，不使用Markdown代码块`;
+4. 只输出合法 JSON，不使用 Markdown 代码块，不输出额外解释
+
+JSON Schema：
+{
+  "learning": "学习提升建议，80-160字",
+  "research": "课题研究与学术提升建议，80-160字",
+  "practice": "实践锻炼建议，80-160字",
+  "internship": "实习方向建议，80-160字",
+  "longTermPath": "长期职业路径规划，80-160字",
+  "radarScores": [
+    { "dimension": "DRIVE_MATCH", "score": 0 },
+    { "dimension": "KNOWLEDGE_MATCH", "score": 0 },
+    { "dimension": "SKILL_MASTERY", "score": 0 },
+    { "dimension": "CERT_READINESS", "score": 0 },
+    { "dimension": "PRACTICE_MATCH", "score": 0 },
+    { "dimension": "STRENGTH_FIT", "score": 0 }
+  ]
+}`;
 
         const context = [
             `目标岗位：${sanitizeInput(targetJob)}`,

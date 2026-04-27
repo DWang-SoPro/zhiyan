@@ -311,12 +311,18 @@ export const sendMessageToBackend = async (
                         if (line.includes('[DONE]')) continue;
                         try {
                             const data = JSON.parse(line.replace('data: ', ''));
+                            if (typeof data.error === 'string' && data.error.trim()) {
+                                throw new Error(data.error.trim());
+                            }
                             if (data.content) {
                                 fullText += data.content;
                                 if (onStreamUpdate) onStreamUpdate(cleanStreamText(fullText));
                             }
                         } catch (e) {
-                            // ignore partial json
+                            if (!(e instanceof SyntaxError)) {
+                                throw e;
+                            }
+                            console.debug('[LLM Service] Ignored malformed SSE line:', e);
                         }
                     }
                 }
@@ -520,4 +526,3 @@ export async function recommendResumeFeature(description: string): Promise<'gene
   if (description.includes('职位') || description.includes('岗位') || description.includes('投递')) return 'diagnose';
   return 'optimize';
 }
-
