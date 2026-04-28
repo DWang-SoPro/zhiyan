@@ -15,7 +15,7 @@ import { ResumeMode } from '../types/resume';
 import { ModeToggle } from './ModeToggle';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { AGENTS_CONFIG } from '../constants';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { fetchDynamicPrompts } from '../services/llmService';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -203,11 +203,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       }
   };
 
-  const [rightPanelPercentage, setRightPanelPercentage] = useState(60); 
+  const [rightPanelPercentage, setRightPanelPercentage] = useState(55); 
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const location = useLocation();
 
   useEffect(() => {
     const checkIsDesktop = () => setIsDesktop(window.innerWidth >= 768);
@@ -242,29 +241,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     onSendMessage(payload);
     setInput('');
   };
-
-  const MobileNav = () => (
-      <div className="flex items-center justify-around w-full border-t border-zinc-200 dark:border-white/5 bg-white dark:bg-black py-2 safe-area-bottom">
-          {[
-              { to: "/", label: "职业", icon: LayoutDashboard },
-              { to: "/resume", label: "简历", icon: FileText },
-              { to: "/jobs", label: "机会", icon: Briefcase },
-              { to: "/treehole", label: "树洞", icon: Coffee },
-          ].map((item) => {
-              const isActive = location.pathname === item.to || (item.to === '/' && location.pathname === '/career-chat');
-              return (
-                  <Link 
-                    key={item.to}
-                    to={item.to}
-                    className={`flex flex-col items-center gap-1 ${isActive ? 'text-black dark:text-white' : 'text-zinc-500 dark:text-zinc-600'}`}
-                  >
-                      <item.icon size={20} strokeWidth={isActive ? 2.5 : 1.5} />
-                      <span className="text-[10px]">{item.label}</span>
-                  </Link>
-              )
-          })}
-      </div>
-  );
 
   // Content Rendering Logic
   const shouldShowChat = isDesktop || activeTab === 'chat';
@@ -304,6 +280,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           )}
           
           <div className="flex-1 overflow-y-auto px-4 md:px-6 pt-0 md:pt-6 pb-6 scrollbar-thin scrollbar-thumb-zinc-300 dark:scrollbar-thumb-zinc-800 scrollbar-track-transparent" ref={scrollRef}>
+             {!isDesktop && leftTopContent && (
+                <div className="mb-4 pt-4 animate-fade-in">
+                  {leftTopContent}
+                </div>
+             )}
+
              {messages.length === 0 && (
                 <div className="h-full flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-600 opacity-50 pb-20">
                   <div className="w-16 h-16 rounded-full bg-zinc-100 dark:bg-white/5 flex items-center justify-center mb-4">
@@ -498,8 +480,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             )}
          </div>
       </div>
-      
-      {!isDesktop && <div className="md:hidden bg-white dark:bg-black border-t border-zinc-200 dark:border-white/5"><MobileNav /></div>}
     </div>
   );
 };

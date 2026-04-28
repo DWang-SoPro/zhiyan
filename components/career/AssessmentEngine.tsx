@@ -99,7 +99,12 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
   const [growthAdvice, setGrowthAdvice] = useState<GrowthAdvice | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [panelCollapsed, setPanelCollapsed] = useState(() => !Boolean(
+    initialSavedState?.hollandResult
+    || initialSavedState?.valueResult
+    || initialSavedState?.competencyResult
+    || initialSavedState?.background,
+  ));
 
   const persistSnapshot = useCallback((snapshot: AssessmentSnapshot, phase: AssessmentPhase) => {
     const nextState: AssessmentState = { phase };
@@ -146,6 +151,7 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
   const handleStart = useCallback(() => {
     setHasStarted(true);
     setStep(1);
+    setPanelCollapsed(false);
     setError(null);
     persistSnapshot({
       hollandResult: null,
@@ -300,28 +306,28 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
   }, [backgroundInfo, competencyResult, finalReport, growthAdvice, hollandResult, reportOptions, valueResult]);
 
   return (
-    <div className="flex min-h-[720px] overflow-hidden rounded-[32px] border border-zinc-200 bg-white/80 shadow-2xl shadow-zinc-900/5 backdrop-blur dark:border-white/10 dark:bg-[#09090b]/90">
+    <div className="flex min-h-[720px] overflow-hidden rounded-2xl border border-zinc-200 bg-white/80 shadow-xl shadow-zinc-900/5 backdrop-blur dark:border-white/10 dark:bg-[#09090b]/90">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="border-b border-zinc-200/80 bg-gradient-to-r from-white via-white to-emerald-50/60 px-5 py-5 dark:border-white/10 dark:from-[#09090b] dark:via-[#09090b] dark:to-emerald-500/10 md:px-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
                 <Sparkles className="h-3.5 w-3.5" />
-                Wave 2 · Task 11 · Assessment Engine
+                AI 生涯规划
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-                  4 步职业评估流程引擎
+                  职业规划定位
                 </h1>
                 <p className="mt-2 text-sm leading-7 text-zinc-600 dark:text-zinc-300">
-                  依次完成兴趣、价值观、能力与背景收集，系统会自动保存进度，并在全部完成后生成 AI 生涯规划报告。
+                  用一套清晰的 4 步流程，把兴趣、价值观、能力和背景整理成可执行的职业方向。
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-zinc-300">
-                {hasStarted ? `当前步骤 ${step}/4 · ${STEP_TITLES[step as keyof typeof STEP_TITLES]}` : '开场引导 · 约 20 分钟'}
+                {hasStarted ? `当前步骤 ${step}/4 · ${STEP_TITLES[step as keyof typeof STEP_TITLES]}` : '约 20 分钟'}
               </span>
               <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-zinc-300">
                 已完成 {completedCount}/4
@@ -363,19 +369,19 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
           )}
 
           {!hasStarted && (
-            <section className="rounded-[28px] border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-6 shadow-sm dark:border-emerald-400/20 dark:from-emerald-500/10 dark:via-white/5 dark:to-sky-500/10">
+            <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-6 shadow-sm dark:border-emerald-400/20 dark:from-emerald-500/10 dark:via-white/5 dark:to-sky-500/10">
               <div className="max-w-3xl">
                 <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-black/20 dark:text-emerald-300 dark:ring-emerald-400/20">
                   <Sparkles className="h-3.5 w-3.5" />
-                  开始前请确认
+                  开始定位
                 </div>
-                <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-zinc-50">这是一套约 20 分钟的 AI 生涯规划定位流程</h2>
+                <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-zinc-50">先用 20 分钟完成一次职业定位</h2>
                 <p className="mt-3 text-sm leading-7 text-zinc-600 dark:text-zinc-300">
-                  你将依次完成职业兴趣、职业价值观、优势能力和专业背景 4 个模块。为了保证结果稳定，每一步完成后会自动保存进度，但流程不再支持回到已完成步骤反复修改；如果需要重做，请在报告页点击“重新测评”。
+                  你将依次完成职业兴趣、职业价值观、优势能力和专业背景 4 个模块。每一步都会自动保存进度，完成后生成职业方向、匹配依据和成长建议。
                 </p>
                 <div className="mt-5 grid gap-3 md:grid-cols-4">
                   {Object.entries(STEP_TITLES).map(([key, title]) => (
-                    <div key={key} className="rounded-2xl border border-white/70 bg-white/90 p-4 text-sm shadow-sm dark:border-white/10 dark:bg-black/20">
+                    <div key={key} className="rounded-xl border border-white/70 bg-white/90 p-4 text-sm shadow-sm dark:border-white/10 dark:bg-black/20">
                       <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-300">Step {key}</p>
                       <p className="mt-2 font-semibold text-zinc-900 dark:text-zinc-100">{title}</p>
                     </div>
@@ -384,9 +390,9 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
                 <button
                   type="button"
                   onClick={handleStart}
-                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500"
+                  className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-500"
                 >
-                  确认开始
+                  开始测评
                 </button>
               </div>
             </section>
@@ -481,11 +487,13 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
         </div>
       </div>
 
-      <ProgressPanel
-        assessmentState={progressState}
-        collapsed={panelCollapsed}
-        onToggleCollapse={() => setPanelCollapsed((prev) => !prev)}
-      />
+      <div className="hidden lg:flex">
+        <ProgressPanel
+          assessmentState={progressState}
+          collapsed={panelCollapsed}
+          onToggleCollapse={() => setPanelCollapsed((prev) => !prev)}
+        />
+      </div>
     </div>
   );
 };

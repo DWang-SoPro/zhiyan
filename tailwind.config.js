@@ -5,6 +5,9 @@ export default {
     './index.html',
     './**/*.{js,ts,jsx,tsx}',
     '!./node_modules/**/*',
+    '!./dist/**/*',
+    '!./test-results/**/*',
+    '!./coverage/**/*',
   ],
   theme: {
     extend: {

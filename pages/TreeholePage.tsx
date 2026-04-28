@@ -3,6 +3,60 @@ import React, { useState, useEffect } from 'react';
 import { ChatPanel } from '../components/ChatPanel';
 import { AgentId, ChatMessage } from '../types';
 import { sendMessageToBackend, getUserProfile, getCelebrityInspiration, loadAgentState, saveAgentState, DEFAULT_FANCY_PROMPTS } from '../services/llmService';
+import { HeartHandshake, Lightbulb, MessageCircle } from 'lucide-react';
+
+const TREEHOLE_STARTERS = [
+  {
+    title: '倾诉焦虑',
+    description: '把学业、求职或选择压力先倒出来。',
+    prompt: '我最近有点焦虑，想先说说发生了什么。',
+    icon: HeartHandshake,
+  },
+  {
+    title: '梳理选择',
+    description: '一起拆解两个方向的利弊和下一步。',
+    prompt: '我有几个选择拿不准，帮我一起梳理一下。',
+    icon: Lightbulb,
+  },
+  {
+    title: '模拟对话',
+    description: '练习一次面试、沟通或自我表达。',
+    prompt: '我们模拟一次对话，帮我练习怎么表达。',
+    icon: MessageCircle,
+  },
+];
+
+const TreeholeWelcome = ({ onPick }: { onPick: (prompt: string) => void }) => (
+  <div className="rounded-2xl border border-purple-200/70 bg-white/85 p-5 shadow-sm dark:border-purple-400/20 dark:bg-white/[0.04]">
+    <div className="max-w-2xl">
+      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-purple-500 dark:text-purple-300">
+        Safe Space
+      </p>
+      <h1 className="mt-2 text-xl font-semibold text-zinc-950 dark:text-white">
+        先选一个轻一点的入口
+      </h1>
+      <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+        这里不急着给结论。你可以倾诉压力，也可以把混乱的问题拆成几个可处理的小块。
+      </p>
+    </div>
+    <div className="mt-4 grid gap-3 md:grid-cols-3">
+      {TREEHOLE_STARTERS.map(({ title, description, prompt, icon: Icon }) => (
+        <button
+          key={title}
+          type="button"
+          onClick={() => onPick(prompt)}
+          className="group rounded-xl border border-zinc-200 bg-white p-4 text-left transition hover:border-purple-300 hover:shadow-md dark:border-white/10 dark:bg-black/20 dark:hover:border-purple-400/40"
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple-50 text-purple-600 transition group-hover:bg-purple-100 dark:bg-purple-500/10 dark:text-purple-300">
+            <Icon size={18} />
+          </div>
+          <div className="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">{title}</div>
+          <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{description}</p>
+        </button>
+      ))}
+    </div>
+  </div>
+);
 
 const TreeholePage: React.FC<{ showPromptHelper?: boolean, profileVersion?: number }> = ({ showPromptHelper, profileVersion }) => {
   // Load State
@@ -84,6 +138,7 @@ const TreeholePage: React.FC<{ showPromptHelper?: boolean, profileVersion?: numb
           onSendMessage={handleSendMessage}
           isTyping={isTyping}
           placeholder="倾诉焦虑，分享秘密..."
+          leftTopContent={<TreeholeWelcome onPick={handleSendMessage} />}
           suggestions={suggestions}
           showPromptHelper={showPromptHelper}
           // No right content -> Centered Single Card layout

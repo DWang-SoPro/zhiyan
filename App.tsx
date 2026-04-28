@@ -1,7 +1,7 @@
 import { LucideIcon } from 'lucide-react';
 import React, { useState, useEffect, useRef, memo, useCallback } from 'react';
 import { HashRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FileText, Briefcase, Coffee, Settings, User, Zap, Moon, Sun, X, Menu, LogOut } from 'lucide-react';
+import { LayoutDashboard, FileText, Briefcase, Coffee, Settings, User, Zap, Moon, Sun, X, Menu } from 'lucide-react';
 import CareerChatPage from './pages/CareerChatPage';
 import ResumePage from './pages/ResumePage';
 import ResumeEntryPage from './pages/ResumeEntryPage';
@@ -18,6 +18,14 @@ import { getUserProfile } from './services/llmService';
 import { I18nProvider } from './i18n';
 
 // --- Components ---
+
+const NAV_ITEMS: Array<{ to: string; label: string; shortLabel: string; icon: LucideIcon }> = [
+  { to: '/', label: '职业规划', shortLabel: '规划', icon: LayoutDashboard },
+  { to: '/career-chat', label: '职业对话', shortLabel: '对话', icon: Zap },
+  { to: '/resume', label: '简历工坊', shortLabel: '简历', icon: FileText },
+  { to: '/jobs', label: '机会矩阵', shortLabel: '机会', icon: Briefcase },
+  { to: '/treehole', label: '树洞时刻', shortLabel: '树洞', icon: Coffee },
+];
 
 const SidebarItem = memo(({ to, label, icon: Icon }: { to: string, label: string, icon: LucideIcon }) => {
   const location = useLocation();
@@ -65,7 +73,7 @@ const MobileHeader = memo(({ onOpenProfile, onOpenSettings }: { onOpenProfile: (
   }, [onOpenSettings]);
 
   return (
-    <div className="md:hidden fixed top-0 left-0 right-0 h-14 bg-white/95 dark:bg-black/95 backdrop-blur-xl border-b border-zinc-100 dark:border-white/5 flex items-center justify-center px-4 z-50 transition-colors relative">
+    <div className="md:hidden fixed top-0 left-0 right-0 h-14 bg-white/95 dark:bg-black/95 backdrop-blur-xl border-b border-zinc-100 dark:border-white/5 flex items-center justify-center px-4 z-50 transition-colors">
        
        {/* Center: Logo & Title */}
        <div className="flex items-center gap-2">
@@ -84,26 +92,21 @@ const MobileHeader = memo(({ onOpenProfile, onOpenSettings }: { onOpenProfile: (
 
            {/* Dropdown Menu */}
            {isMenuOpen && (
-             <div className="absolute right-0 top-full mt-2 w-40 bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-white/10 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 origin-top-right flex flex-col p-1.5">
-                 <Link
-                    to="/"
+             <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-white/10 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 origin-top-right flex flex-col p-1.5">
+                 {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+                  <Link
+                    key={to}
+                    to={to}
                     onClick={() => setIsMenuOpen(false)}
                     className="flex items-center gap-3 px-3 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors text-left"
-                 >
-                     <LayoutDashboard size={16} />
-                      <span>职业规划</span>
-                  </Link>
-                  <Link
-                     to="/career-chat"
-                     onClick={() => setIsMenuOpen(false)}
-                     className="flex items-center gap-3 px-3 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors text-left"
                   >
-                      <Zap size={16} />
-                      <span>职业对话</span>
+                    <Icon size={16} />
+                    <span>{label}</span>
                   </Link>
+                 ))}
                   <div className="h-px bg-zinc-100 dark:bg-white/5 my-1"></div>
                  <button 
-                    onClick={() => { onOpenProfile(); setIsMenuOpen(false); }}
+                    onClick={handleOpenProfile}
                     className="flex items-center gap-3 px-3 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors text-left"
                 >
                     <User size={16} />
@@ -205,6 +208,35 @@ const SettingsModal = memo(({
   );
 });
 
+const MobileBottomNav = memo(() => {
+  const location = useLocation();
+
+  return (
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-200 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-xl dark:border-white/10 dark:bg-black/95">
+      <div className="grid grid-cols-5">
+        {NAV_ITEMS.map(({ to, shortLabel, icon: Icon }) => {
+          const isActive = location.pathname === to || (to === '/' && location.pathname === '/career');
+
+          return (
+            <Link
+              key={to}
+              to={to}
+              className={`flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[10px] transition-colors ${
+                isActive
+                  ? 'text-black dark:text-white'
+                  : 'text-zinc-500 dark:text-zinc-500'
+              }`}
+            >
+              <Icon size={18} strokeWidth={isActive ? 2.5 : 1.8} />
+              <span className="truncate">{shortLabel}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+});
+
 
 const App: React.FC = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -268,11 +300,9 @@ const App: React.FC = () => {
             {/* Navigation */}
              <nav className="flex-1 flex flex-col gap-1">
                 <div className="text-[11px] font-bold text-zinc-400 dark:text-neutral-600 uppercase tracking-widest px-3 mb-2 font-mono">Tools</div>
-               <SidebarItem to="/" label="职业规划" icon={LayoutDashboard} />
-               <SidebarItem to="/career-chat" label="职业对话" icon={Zap} />
-               <SidebarItem to="/resume" label="简历工坊" icon={FileText} />
-               <SidebarItem to="/jobs" label="机会矩阵" icon={Briefcase} />
-               <SidebarItem to="/treehole" label="树洞时刻" icon={Coffee} />
+               {NAV_ITEMS.map(({ to, label, icon }) => (
+                 <SidebarItem key={to} to={to} label={label} icon={icon} />
+               ))}
             </nav>
 
             {/* Bottom Actions */}
@@ -298,7 +328,7 @@ const App: React.FC = () => {
           {/* Right Content */}
           <div className="flex-1 flex flex-col h-full relative min-w-0">
              <MobileHeader onOpenProfile={() => setIsProfileOpen(true)} onOpenSettings={() => setIsSettingsOpen(!isSettingsOpen)} />
-             <main className="flex-1 relative overflow-hidden pt-14 md:pt-0 bg-white dark:bg-[#09090b] transition-colors duration-300">
+             <main className="flex-1 relative overflow-hidden pb-16 pt-14 md:pb-0 md:pt-0 bg-white dark:bg-[#09090b] transition-colors duration-300">
                  <Routes>
                     <Route path="/" element={<CareerPlanningPage />} />
                     <Route path="/career" element={<CareerPlanningPage />} />
@@ -312,6 +342,7 @@ const App: React.FC = () => {
                   <Route path="/treehole" element={<TreeholePage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
                 </Routes>
              </main>
+             <MobileBottomNav />
           </div>
           
           {/* Modals */}
