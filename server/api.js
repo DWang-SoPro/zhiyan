@@ -15,7 +15,7 @@ function getLLMConfig() {
         return {
             provider,
             url: explicitUrl,
-            model: (process.env.DEEPSEEK_MODEL || '').trim() || (provider === 'deepseek' ? 'deepseek-chat' : 'deepseek-v3')
+            model: (process.env.DEEPSEEK_MODEL || '').trim() || (provider === 'deepseek' ? 'deepseek-v4-flash' : 'deepseek-v3')
         };
     }
 
@@ -23,7 +23,7 @@ function getLLMConfig() {
     return {
         provider,
         url: provider === 'deepseek' ? DEFAULT_DEEPSEEK_URL : DEFAULT_DASHSCOPE_URL,
-        model: (process.env.DEEPSEEK_MODEL || '').trim() || (provider === 'deepseek' ? 'deepseek-chat' : 'deepseek-v3')
+        model: (process.env.DEEPSEEK_MODEL || '').trim() || (provider === 'deepseek' ? 'deepseek-v4-flash' : 'deepseek-v3')
     };
 }
 
