@@ -57,3 +57,7 @@ tmp/
 # Backup files
 *.bak
 postcss.config.js.bak
+
+# Deployment packages
+careerai-deploy.zip
+*.tar.gz

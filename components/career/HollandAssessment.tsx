@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, Loader2, Sparkles } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { HOLLAND_TYPES } from '../../constants/careerData';
 import {
   HollandAssessmentResult,
@@ -47,6 +49,41 @@ const getCombinedInterpretation = (result: HollandAssessmentResult | null) => {
 
   return '';
 };
+
+const MarkdownInsight = ({ content }: { content: string }) => (
+  <div className="mt-3 text-sm leading-7 text-zinc-600 dark:text-zinc-300">
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
+        strong: ({ children }) => (
+          <strong className="font-semibold text-zinc-900 dark:text-zinc-50">{children}</strong>
+        ),
+        em: ({ children }) => <em className="italic text-zinc-700 dark:text-zinc-200">{children}</em>,
+        ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5">{children}</ul>,
+        ol: ({ children }) => <ol className="my-2 list-decimal space-y-1 pl-5">{children}</ol>,
+        li: ({ children }) => <li className="pl-1">{children}</li>,
+        code: ({ children }) => (
+          <code className="rounded-md border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 text-[12px] font-medium text-zinc-800 dark:border-white/10 dark:bg-white/10 dark:text-zinc-100">
+            {children}
+          </code>
+        ),
+        a: ({ children, href }) => (
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-emerald-700 underline underline-offset-4 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
+          >
+            {children}
+          </a>
+        ),
+      }}
+    >
+      {content}
+    </ReactMarkdown>
+  </div>
+);
 
 export const HollandAssessment: React.FC<HollandAssessmentProps> = ({
   onComplete,
@@ -226,9 +263,7 @@ export const HollandAssessment: React.FC<HollandAssessmentProps> = ({
                 <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
                   {item.code} · {item.label}
                 </p>
-                <p className="mt-3 text-sm leading-7 text-zinc-600 dark:text-zinc-300">
-                  {item.content}
-                </p>
+                <MarkdownInsight content={item.content} />
               </article>
             ))}
           </div>
@@ -237,9 +272,7 @@ export const HollandAssessment: React.FC<HollandAssessmentProps> = ({
             <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
               {result.code} 组合解释
             </p>
-            <p className="mt-3 whitespace-pre-line text-sm leading-7 text-zinc-600 dark:text-zinc-300">
-              {combinedInterpretation || '暂无组合解读，请稍后重试。'}
-            </p>
+            <MarkdownInsight content={combinedInterpretation || '暂无组合解读，请稍后重试。'} />
           </article>
 
           <div className="flex justify-end">

@@ -93,6 +93,89 @@ pnpm test             # 单元测试
 pnpm run test:e2e     # Playwright E2E 测试
 ```
 
+## Linux 生产上线（P0）
+
+当前仓库已提供最小可上线配置：
+
+- `ecosystem.config.js`：PM2 进程守护配置，默认单实例 `fork` 模式，避免当前内存会话在多进程间分裂。
+- `.env.production.example`：生产环境变量模板，请在服务器复制为 `.env` 并填入真实密钥和域名。
+- `deploy/nginx.careerai.conf`：Nginx 反向代理示例，包含 SPA 静态文件、API 代理、10MB 上传限制和 SSE 流式接口关闭代理缓冲。
+
+### 1. 准备服务器环境
+
+```bash
+sudo apt update
+sudo apt install -y nginx
+corepack enable
+corepack prepare pnpm@8 --activate
+pnpm install --frozen-lockfile
+```
+
+如果服务器没有 Node.js，建议安装 Node.js 18+ LTS 后再执行上面的命令。
+
+### 2. 配置生产环境变量
+
+```bash
+cp .env.production.example .env
+```
+
+至少需要修改：
+
+```env
+NODE_ENV=production
+PORT=3001
+ALLOWED_ORIGINS=https://你的域名.com
+DEEPSEEK_API_KEY=你的真实Key
+```
+
+### 3. 构建前端
+
+```bash
+pnpm run build
+```
+
+生产模式下 Express 会读取 `dist/`；Nginx 示例也默认从 `/var/www/careerai/dist` 提供静态文件，因此每次发版都需要先构建。
+
+### 4. 使用 PM2 启动后端
+
+```bash
+sudo npm i -g pm2
+pm2 start ecosystem.config.js --env production
+pm2 save
+pm2 startup
+```
+
+健康检查：
+
+```bash
+curl http://127.0.0.1:3001/api/health
+```
+
+### 5. 配置 Nginx
+
+将项目部署在 `/var/www/careerai` 时，可以直接复制示例配置：
+
+```bash
+sudo cp deploy/nginx.careerai.conf /etc/nginx/sites-available/careerai
+sudo ln -s /etc/nginx/sites-available/careerai /etc/nginx/sites-enabled/careerai
+```
+
+然后编辑 `/etc/nginx/sites-available/careerai`，至少替换：
+
+```nginx
+server_name 你的域名.com;
+root /var/www/careerai/dist;
+```
+
+检查并重载：
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+如果使用 HTTPS，建议再通过 Certbot 或云厂商证书为该站点开启 TLS。
+
 ## 项目结构
 
 ```text
