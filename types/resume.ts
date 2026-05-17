@@ -106,7 +106,9 @@ export interface OptimizationSuggestion {
   id: string;
   priority: 'high' | 'medium' | 'low';
   section: string;
+  sectionId?: string;
   itemIndex: number;
+  bulletIndex?: number;
   original: string;
   suggested: string;
   reason: string;

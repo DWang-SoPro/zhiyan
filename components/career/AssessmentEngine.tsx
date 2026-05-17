@@ -26,6 +26,7 @@ import {
 
 interface AssessmentEngineProps {
   onViewReport: (payload: CareerPlanningReportData) => void;
+  focusPhase?: 'holland' | 'values';
 }
 
 interface PersistOptions {
@@ -69,13 +70,19 @@ const getInitialStep = (savedState: AssessmentState | null) => {
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
-export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport }) => {
+const getFocusedStep = (focusPhase?: 'holland' | 'values') => {
+  if (focusPhase === 'holland') return 1;
+  if (focusPhase === 'values') return 2;
+  return null;
+};
+
+export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport, focusPhase }) => {
   const initialSavedStateRef = useRef<AssessmentState | null>(
     careerAssessmentService.loadAssessmentState(),
   );
   const initialSavedState = initialSavedStateRef.current;
 
-  const [step, setStep] = useState<number>(() => getInitialStep(initialSavedState));
+  const [step, setStep] = useState<number>(() => getFocusedStep(focusPhase) ?? getInitialStep(initialSavedState));
   const [hollandResult, setHollandResult] = useState<HollandAssessmentResult | null>(
     initialSavedState?.hollandResult ?? null,
   );
@@ -89,6 +96,8 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
     initialSavedState?.background ?? null,
   );
   const [hasStarted, setHasStarted] = useState(() => Boolean(
+    focusPhase
+    ||
     initialSavedState?.hollandResult
     || initialSavedState?.valueResult
     || initialSavedState?.competencyResult
@@ -100,6 +109,8 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [panelCollapsed, setPanelCollapsed] = useState(() => !Boolean(
+    focusPhase
+    ||
     initialSavedState?.hollandResult
     || initialSavedState?.valueResult
     || initialSavedState?.competencyResult

@@ -34,6 +34,8 @@ interface ReportFooterProps {
   onRestart: () => void;
   onNavigateToResume: (payload?: ResumeSeedPayload) => void;
   onNavigateToJobs?: () => void;
+  onNavigateToHolland?: () => void;
+  onNavigateToValues?: () => void;
   personalProfile?: string;
   personalAdvantages?: string[];
   coreCompetencies?: string[];
@@ -135,6 +137,8 @@ export const ReportFooter: React.FC<ReportFooterProps> = ({
   onRestart,
   onNavigateToResume,
   onNavigateToJobs,
+  onNavigateToHolland,
+  onNavigateToValues,
   personalProfile,
   personalAdvantages,
   coreCompetencies,
@@ -262,24 +266,12 @@ export const ReportFooter: React.FC<ReportFooterProps> = ({
     downloadMarkdown(markdown, report.jobTitle || 'career-report');
   };
 
-  const handleExportHolland = () => {
-    const content = [
-      '# 完整霍兰德解读',
-      '',
-      ...(hollandSummary?.length ? hollandSummary.map((item) => `- ${item}`) : [`- ${profile}`]),
-      '',
-    ].join('\n');
-    downloadMarkdown(content, 'holland-assessment');
+  const handleOpenHolland = () => {
+    onNavigateToHolland?.();
   };
 
-  const handleExportValues = () => {
-    const content = [
-      '# 完整职业价值观解读',
-      '',
-      ...(valueSummary?.length ? valueSummary.map((item) => `- ${item}`) : advantages.map((item) => `- ${item}`)),
-      '',
-    ].join('\n');
-    downloadMarkdown(content, 'career-values');
+  const handleOpenValues = () => {
+    onNavigateToValues?.();
   };
 
   const handleNavigateToResume = () => {
@@ -314,7 +306,7 @@ export const ReportFooter: React.FC<ReportFooterProps> = ({
 
         <button
           type="button"
-          onClick={handleExportHolland}
+          onClick={handleOpenHolland}
           className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-100 dark:border-sky-400/20 dark:bg-sky-500/10 dark:text-sky-200"
         >
           <Compass className="h-4 w-4" />
@@ -323,7 +315,7 @@ export const ReportFooter: React.FC<ReportFooterProps> = ({
 
         <button
           type="button"
-          onClick={handleExportValues}
+          onClick={handleOpenValues}
           className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-300 hover:bg-rose-100 dark:border-rose-400/20 dark:bg-rose-500/10 dark:text-rose-200"
         >
           <HeartHandshake className="h-4 w-4" />

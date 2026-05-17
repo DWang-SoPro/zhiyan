@@ -158,7 +158,7 @@ const basicInfoQuestions: Question[] = [
     id: 'basic_position',
     text: '意向岗位类型是什么？',
     type: 'text',
-    field: 'personalInfo.targetPosition',
+    field: 'meta.targetPosition',
     required: true,
     placeholder: '可填写多个岗位，用逗号分隔',
     example: '例如：前端开发、全栈工程师',
@@ -838,7 +838,15 @@ export class ConversationEngine {
         [key]: value,
       };
 
-      // 当目标职位被设置时，自动检测行业
+    }
+
+    if (field.startsWith('meta.')) {
+      const key = field.replace('meta.', '') as keyof typeof resumeData.meta;
+      resumeData.meta = {
+        ...resumeData.meta,
+        [key]: value,
+      };
+
       if (key === 'targetPosition' && typeof value === 'string' && value.trim() !== '') {
         const detectedIndustry = detectIndustry(value);
         if (detectedIndustry) {

@@ -403,6 +403,8 @@ export const CareerReport: React.FC<CareerReportProps> = ({ data, onRestart }) =
           onRestart={onRestart}
           onNavigateToResume={() => navigate('/resume/generate')}
           onNavigateToJobs={() => navigate('/jobs')}
+          onNavigateToHolland={() => navigate('/career', { state: { assessmentPhase: 'holland' } })}
+          onNavigateToValues={() => navigate('/career', { state: { assessmentPhase: 'values' } })}
           personalProfile={personalProfile}
           personalAdvantages={personalAdvantages}
           coreCompetencies={coreCompetencies}

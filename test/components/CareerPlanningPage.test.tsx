@@ -111,7 +111,7 @@ describe('CareerPlanningPage', () => {
     await waitFor(() => {
       expect(localStorage.getItem(reportStorageKey)).toBeNull();
       expect(localStorage.getItem(assessmentStorageKey)).toBeNull();
-      expect(screen.getByRole('button', { name: /确认开始/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /开始测评/i })).toBeInTheDocument();
     });
   });
 });

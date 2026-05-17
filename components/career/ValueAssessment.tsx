@@ -12,6 +12,36 @@ interface ValueAssessmentProps {
 
 const VALUE_LOOKUP = new Map(WORK_VALUES.map((item) => [item.id, item]));
 
+const cleanInterpretationText = (text: string): string => text
+  .replace(/```[\s\S]*?```/g, '')
+  .replace(/^#+\s*/gm, '')
+  .replace(/^[-*_]{3,}\s*$/gm, '')
+  .replace(/^(你好|您好)[，,！!。.\s].*$/gm, '')
+  .replace(/我们为用户提供.*$/gm, '')
+  .replace(/内部提示词|提示词|用户提供/gi, '')
+  .replace(/^\d+[.、)）]\s*/gm, '')
+  .replace(/\s{2,}/g, ' ')
+  .trim();
+
+const buildFormalValueInterpretation = (
+  item: (typeof WORK_VALUES)[number],
+  rank: number,
+  rawLines: string[],
+) => {
+  const related = rawLines
+    .map(cleanInterpretationText)
+    .find((line) => line.includes(item.name) && line.length > item.name.length + 6);
+
+  if (related && !/^[-—\s]*$/.test(related)) return related;
+
+  return [
+    `简短说明：${item.description}。`,
+    `排序解读：你把“${item.name}”放在第 ${rank} 位，说明它是你评估机会时的重要判断标准。`,
+    `职业影响：选择岗位时，应重点观察工作内容、团队机制和发展路径是否能支持这一价值观。`,
+    `可执行建议：面试或筛选机会时，主动询问与“${item.name}”相关的真实工作场景、评价方式和资源支持。`,
+  ].join('\n');
+};
+
 export const ValueAssessment: React.FC<ValueAssessmentProps> = ({ onComplete, onNext }) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [result, setResult] = useState<ValueAssessmentResult | null>(null);
@@ -152,7 +182,9 @@ export const ValueAssessment: React.FC<ValueAssessmentProps> = ({ onComplete, on
                   </div>
 
                   <div className="mt-4 rounded-xl bg-amber-50/80 p-3 text-sm leading-7 text-zinc-700 dark:bg-white/5 dark:text-zinc-200">
-                    {result.interpretations[index] || `${item.name} 是你当前做职业选择时的重要判断标准。`}
+                    <div className="whitespace-pre-line">
+                      {buildFormalValueInterpretation(item, index + 1, result.interpretations)}
+                    </div>
                   </div>
                 </article>
               ))}

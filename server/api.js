@@ -72,6 +72,10 @@ function getSession(sessionId) {
     return session;
 }
 
+function getSessionCount() {
+    return sessions.size;
+}
+
 function getDefaultMemory() {
     return {
         profile: {}, // Shared User Profile (The Context)
@@ -162,7 +166,7 @@ function validateMessages(messages) {
     }
     return messages.every(msg => {
         if (!msg || typeof msg !== 'object') return false;
-        if (!['user', 'assistant', 'system'].includes(msg.role)) return false;
+        if (!['user', 'assistant'].includes(msg.role)) return false;
         if (typeof msg.content !== 'string') return false;
         // Limit individual message length
         if (msg.content.length > 10000) return false;
@@ -399,6 +403,7 @@ module.exports = {
     updateJobFilters, 
     searchJobs, 
     getSession,
+    getSessionCount,
     streamDeepSeek,
     sanitizeInput
 };

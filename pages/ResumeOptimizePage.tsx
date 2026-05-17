@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { FileText, Wand2, ChevronRight, CheckCircle, Loader2, Sparkles, Download, RotateCcw, FileUp } from 'lucide-react';
+import { FileText, Wand2, CheckCircle, Loader2, Sparkles, Download, RotateCcw } from 'lucide-react';
 import { 
   getConsecutiveAccepts, 
   resetConsecutiveAccepts, 
@@ -24,169 +24,12 @@ import { exportResume } from '../services/exportService';
 import { useLanguage } from '../hooks/useLanguage';
 import { VersionHistory } from '../components/VersionHistory';
 import { saveVersion } from '../services/versionService';
-
-// Mock sample suggestions for development
-const MOCK_SUGGESTIONS: OptimizationSuggestion[] = [
-  {
-    id: '1',
-    priority: 'high',
-    section: '工作经历',
-    itemIndex: 0,
-    original: '负责公司网站的前端开发工作',
-    suggested: '主导公司核心产品前端架构重构，将页面加载速度提升40%，日活用户增长25%',
-    reason: '使用数据量化成果，更能体现工作价值和影响力。避免笼统的描述，添加具体指标让经历更有说服力。',
-  },
-  {
-    id: '2',
-    priority: 'high',
-    section: '项目经验',
-    itemIndex: 1,
-    original: '参与了一个电商平台的开发',
-    suggested: '独立负责电商平台支付模块开发，支持日均10万笔交易，系统可用性达99.9%',
-    reason: '使用 STAR 法则（情境-任务-行动-结果）描述项目经历，突出个人贡献和项目成果。',
-  },
-  {
-    id: '3',
-    priority: 'medium',
-    section: '技能专长',
-    itemIndex: 0,
-    original: '熟悉 React、Vue、TypeScript',
-    suggested: 'React (3年经验) · Vue.js (2年经验) · TypeScript (高级) · Node.js · GraphQL',
-    reason: '添加熟练程度和工作年限，便于HR快速评估技能匹配度。使用分隔符提升可读性。',
-  },
-  {
-    id: '4',
-    priority: 'medium',
-    section: '自我评价',
-    itemIndex: 0,
-    original: '我是一个有责任心的人，工作认真，善于学习新技术',
-    suggested: '5年前端开发经验，具备完整的产品开发周期参与经验。擅长性能优化和架构设计，追求代码质量与用户体验的完美平衡。',
-    reason: '避免空洞形容词，用具体经验和能力展现个人特质。与目标岗位需求紧密结合。',
-  },
-  {
-    id: '5',
-    priority: 'low',
-    section: '教育背景',
-    itemIndex: 0,
-    original: '2018-2022 某某大学 计算机科学与技术专业',
-    suggested: '某某大学 | 计算机科学与技术 | 本科 | GPA: 3.6/4.0 | 2018-2022',
-    reason: '统一格式，添加GPA信息。如果GPA较高可以展示，否则可以省略或突出相关课程成绩。',
-  },
-];
-
-// Mock initial resume data
-const MOCK_RESUME_DATA: ResumeData = {
-  meta: {
-    templateId: 'classic',
-    language: 'zh-CN',
-    version: 1,
-    targetPosition: '高级前端工程师',
-    targetIndustry: '互联网',
-  },
-  personalInfo: {
-    name: '张三',
-    email: 'zhangsan@example.com',
-    phone: '138-0000-0000',
-    location: '北京',
-    linkedin: 'linkedin.com/in/zhangsan',
-    portfolio: 'zhangsan.dev',
-  },
-  summary: '5年前端开发经验，具备完整的产品开发周期参与经验。擅长性能优化和架构设计，追求代码质量与用户体验的完美平衡。',
-  sections: [
-    {
-      id: 'experience',
-      type: 'experience',
-      title: '工作经历',
-      items: [
-        {
-          id: 'exp1',
-          title: '高级前端工程师',
-          subtitle: '某某科技有限公司',
-          dateRange: '2022.03 - 至今',
-          location: '北京',
-          bullets: [
-            {
-              id: 'b1',
-              raw: '主导公司核心产品前端架构重构，将页面加载速度提升40%，日活用户增长25%',
-            },
-            {
-              id: 'b2',
-              raw: '负责技术团队代码审查和技术分享，提升团队整体代码质量',
-            },
-          ],
-        },
-        {
-          id: 'exp2',
-          title: '前端开发工程师',
-          subtitle: '某某互联网公司',
-          dateRange: '2020.07 - 2022.02',
-          location: '上海',
-          bullets: [
-            {
-              id: 'b3',
-              raw: '参与公司电商平台开发，负责商品详情页和购物车模块',
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'projects',
-      type: 'projects',
-      title: '项目经验',
-      items: [
-        {
-          id: 'proj1',
-          title: '电商平台支付系统',
-          subtitle: '全栈开发',
-          dateRange: '2021.06 - 2021.12',
-          bullets: [
-            {
-              id: 'b4',
-              raw: '独立负责电商平台支付模块开发，支持日均10万笔交易，系统可用性达99.9%',
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'skills',
-      type: 'skills',
-      title: '技能专长',
-      items: [
-        {
-          id: 'skill1',
-          title: 'React (3年经验) · Vue.js (2年经验) · TypeScript (高级) · Node.js · GraphQL',
-          bullets: [],
-        },
-      ],
-    },
-    {
-      id: 'education',
-      type: 'education',
-      title: '教育背景',
-      items: [
-        {
-          id: 'edu1',
-          title: '某某大学',
-          subtitle: '计算机科学与技术 | 本科 | GPA: 3.6/4.0',
-          dateRange: '2016 - 2020',
-          bullets: [],
-        },
-      ],
-    },
-  ],
-};
-
-// Mock initial scores
-const MOCK_SCORES: ResumeScore = {
-  ats: 72,
-  content: 68,
-  jobMatch: 75,
-  structure: 85,
-  language: 80,
-  overall: 74,
-};
+import {
+  applySuggestionToResume,
+  buildOptimizationSuggestions,
+  calculateResumeScore,
+  convertParsedResumeToResumeData,
+} from '../services/resumeInputService';
 
 // Progress step type
 type ProgressStep = 'upload' | 'score' | 'optimizing' | 'summary';
@@ -203,6 +46,7 @@ const ResumeOptimizePage: React.FC = () => {
   // File upload state
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   
   // Resume data state
   const [resumeData, setResumeData] = useState<ResumeData | null>(null);
@@ -257,6 +101,7 @@ const ResumeOptimizePage: React.FC = () => {
   const handleFileUpload = async (file: File) => {
     setUploadedFile(file);
     setIsAnalyzing(true);
+    setUploadError(null);
     
     try {
       // Upload & Parse File
@@ -272,27 +117,25 @@ const ResumeOptimizePage: React.FC = () => {
       if (!uploadRes.ok) {
         throw new Error(uploadData.error || '解析简历失败，请重试');
       }
-      
-      // TODO: In production, use real parsed data
-      // For now, use mock data
-      setTimeout(() => {
-        setResumeData(MOCK_RESUME_DATA);
-        setScores(MOCK_SCORES);
-        setSuggestions(MOCK_SUGGESTIONS);
-        setIsAnalyzing(false);
-        setCurrentStep('score');
-      }, 1500);
+
+      const parsedResume = convertParsedResumeToResumeData(uploadData.parsed, {
+        language,
+      });
+      const nextSuggestions = buildOptimizationSuggestions(parsedResume);
+
+      setResumeData(parsedResume);
+      setScores(calculateResumeScore(parsedResume));
+      setSuggestions(nextSuggestions);
+      setIsAnalyzing(false);
+      setCurrentStep('score');
       
     } catch (error) {
       console.error('Upload error:', error);
-      // Fallback to mock data for demo
-      setTimeout(() => {
-        setResumeData(MOCK_RESUME_DATA);
-        setScores(MOCK_SCORES);
-        setSuggestions(MOCK_SUGGESTIONS);
-        setIsAnalyzing(false);
-        setCurrentStep('score');
-      }, 1500);
+      setUploadError(error instanceof Error ? error.message : '解析简历失败，请重试');
+      setResumeData(null);
+      setScores(null);
+      setSuggestions([]);
+      setIsAnalyzing(false);
     }
   };
 
@@ -306,34 +149,16 @@ const ResumeOptimizePage: React.FC = () => {
   };
 
   // Update resume data
-  const updateResumeData = useCallback((section: string, itemIndex: number, value: string) => {
+  const updateResumeData = useCallback((suggestion: OptimizationSuggestion, value: string) => {
     setResumeData(prev => {
       if (!prev) return prev;
-      
-      const newData = { ...prev };
-      const sectionObj = newData.sections.find(s => s.title === section);
-      
-      if (sectionObj && sectionObj.items[itemIndex]) {
-        const item = sectionObj.items[itemIndex];
-        
-        // Update based on section type
-        if (section === '技能专长') {
-          item.title = value;
-        } else if (section === '自我评价') {
-          newData.summary = value;
-        } else if (item.bullets.length > 0) {
-          item.bullets[0].raw = value;
-        } else {
-          item.title = value;
-        }
-      }
-      
-      return newData;
+      return applySuggestionToResume(prev, suggestion, value);
     });
     
     // Highlight section
-    setHighlightSection(section);
+    setHighlightSection(suggestion.sectionId || suggestion.section);
     setTimeout(() => setHighlightSection(null), 2000);
+    setIsDirty(true);
   }, []);
 
   // Handle accept suggestion
@@ -352,7 +177,7 @@ const ResumeOptimizePage: React.FC = () => {
     setModificationLog(prev => [entry, ...prev]);
     
     // Update resume
-    updateResumeData(suggestion.section, suggestion.itemIndex, suggestion.suggested);
+    updateResumeData(suggestion, suggestion.suggested);
     
     // Update stats
     setStats(prev => ({ ...prev, accepted: prev.accepted + 1 }));
@@ -388,7 +213,7 @@ const ResumeOptimizePage: React.FC = () => {
     setModificationLog(prev => [entry, ...prev]);
     
     // Update resume
-    updateResumeData(suggestion.section, suggestion.itemIndex, customValue);
+    updateResumeData(suggestion, customValue);
     
     // Update stats
     setStats(prev => ({ ...prev, edited: prev.edited + 1 }));
@@ -433,7 +258,12 @@ const ResumeOptimizePage: React.FC = () => {
     const entry = modificationLog.find(e => e.id === id);
     if (entry && !entry.undone && entry.original) {
       // Revert to original
-      updateResumeData(entry.section, 0, entry.original);
+      const matchingSuggestion = suggestions.find((suggestion) => (
+        suggestion.section === entry.section && suggestion.suggested === entry.modified
+      ));
+      if (matchingSuggestion) {
+        updateResumeData(matchingSuggestion, entry.original);
+      }
       
       // Mark as undone
       setModificationLog(prev =>
@@ -481,7 +311,7 @@ const ResumeOptimizePage: React.FC = () => {
       setModificationLog(prev => [entry, ...prev]);
       
       // Update resume data
-      updateResumeData(suggestion.section, suggestion.itemIndex, suggestion.suggested);
+      updateResumeData(suggestion, suggestion.suggested);
       
       // Highlight section
       setHighlightSection(suggestion.section);
@@ -596,6 +426,12 @@ const ResumeOptimizePage: React.FC = () => {
             <p className="text-sm text-zinc-500 dark:text-zinc-400">AI 正在分析简历...</p>
           </div>
         )}
+
+        {uploadError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-200">
+            {uploadError}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -617,11 +453,15 @@ const ResumeOptimizePage: React.FC = () => {
             
             {/* Preview */}
             <div className="bg-white dark:bg-[#18181b] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden h-[600px]">
-              {resumeData && (
+              {resumeData ? (
                 <ResumePreview
                   data={resumeData}
                   templateId={resumeData.meta.templateId}
                 />
+              ) : (
+                <div className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                  请先上传简历，右侧将显示你的真实简历内容。
+                </div>
               )}
             </div>
           </div>

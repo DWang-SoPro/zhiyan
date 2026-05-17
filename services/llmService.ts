@@ -1,5 +1,5 @@
 
-import { ChatMessage, AgentId, BackendResponse, UserProfile, Job } from '../types';
+import { ChatMessage, AgentId, BackendResponse, UserProfile, Job, MindMapData } from '../types';
 import { ResumeMode } from '../types/resume';
 import { INITIAL_LATEX, AGENTS_CONFIG, MOCK_JOBS } from '../constants';
 
@@ -25,6 +25,13 @@ const getHeaders = () => ({
 interface AgentState {
   location?: string;
   role?: string;
+  messages?: ChatMessage[];
+  suggestions?: string[];
+  latexCode?: string;
+  targetRole?: string;
+  jobList?: Job[];
+  careerGoal?: string;
+  mindMapData?: MindMapData;
   personaTags?: string[];
   clientMemory?: {
     resumeMode?: ResumeMode;
@@ -485,38 +492,26 @@ export async function recommendResumeFeature(description: string): Promise<'gene
   try {
     const messages: ChatMessage[] = [
       {
-        id: 'system',
-        role: 'system',
-        content: `你是一个智能简历功能推荐助手。根据用户的描述，从以下三个功能中推荐最合适的一个：
+        id: 'user',
+        role: 'user',
+        content: `请根据下面的用户描述，从三个简历功能中推荐最合适的一个：
 1. generate (生成简历): 适合没有简历、从零开始、不知道怎么写、应届生初次写简历等情况。
 2. optimize (优化简历): 适合已有简历但觉得自己写得不好、想排版、想润色经历等情况。
 3. diagnose (诊断简历): 适合已有简历并针对特定JD或目标岗位进行评估、想知道匹配度等情况。
 
-请仅回复 "generate", "optimize", 或 "diagnose" 这三个英文单词之一，不要有任何其他字符或标点。`,
-        timestamp: Date.now()
-      },
-      {
-        id: 'user',
-        role: 'user',
-        content: description,
+请仅回复 "generate", "optimize", 或 "diagnose" 这三个英文单词之一，不要有任何其他字符或标点。
+
+用户描述：${description}`,
         timestamp: Date.now()
       }
     ];
 
-    const response = await fetch(`${LOCAL_API_BASE_URL}/chat`, {
-      method: "POST",
-      headers: getHeaders(),
-      body: JSON.stringify({ messages, agentId: AgentId.RESUME_COACH })
-    });
+    const data = await sendMessageToBackend(messages, AgentId.RESUME_COACH);
+    const reply = data.reply?.trim().toLowerCase() || '';
 
-    if (response.ok) {
-      const data = await response.json();
-      const reply = data.reply?.trim().toLowerCase() || '';
-      
-      if (reply.includes('generate')) return 'generate';
-      if (reply.includes('optimize')) return 'optimize';
-      if (reply.includes('diagnose')) return 'diagnose';
-    }
+    if (reply.includes('generate')) return 'generate';
+    if (reply.includes('optimize')) return 'optimize';
+    if (reply.includes('diagnose')) return 'diagnose';
   } catch (error) {
     console.error("[recommendResumeFeature] API call failed:", error);
   }

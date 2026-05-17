@@ -1,309 +1,312 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { ChatPanel } from '../components/ChatPanel';
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Download, FileText, Sparkles } from 'lucide-react';
 import { TemplateSelector } from '../components/TemplateSelector';
-import { TEMPLATE_REGISTRY } from '../components/templates';
-import { ResumeData } from '../types/resume';
-import { ChatMessage } from '../types';
-import { AgentId } from '../types';
-import { ZoomIn, ZoomOut, RotateCcw, Download, FileText } from 'lucide-react';
+import { ResumePreview } from '../components/ResumePreview';
 import { useLanguage } from '../hooks/useLanguage';
 import { useResumeData } from '../hooks/useResumeData';
-import { VersionHistory } from '../components/VersionHistory';
-import { ResumeWizard, CompactProgress, CompletionBadge } from '../components/ResumeWizard';
-import { createConversationEngine, ConversationEngine, ConversationMessage } from '../services/conversationEngine';
-import { trackFeatureUse } from '../services/analyticsService';
+import { ResumeData, ResumeItem, ResumeSection } from '../types/resume';
 import { exportResume } from '../services/exportService';
-import { detectIndustry, getIndustryName, IndustryConfig } from '../config/industries';
+import { buildPreviewResumeData } from '../services/resumeInputService';
 
-// 简历预览组件
-const ResumePreview: React.FC<{ 
-  templateId: string; 
-  data: ResumeData;
-  highlightKey?: string;
-  onExport?: (format: 'pdf' | 'docx') => void;
-}> = ({ templateId, data, highlightKey, onExport }) => {
-  const [scale, setScale] = useState(0.85);
-  const TemplateComponent = TEMPLATE_REGISTRY[templateId as keyof typeof TEMPLATE_REGISTRY]?.component || TEMPLATE_REGISTRY['classic'].component;
+type StepId = 'template' | 'personal' | 'education' | 'experience' | 'skills' | 'finish';
 
-  const handleZoomIn = () => setScale(prev => Math.min(prev + 0.1, 2.0));
-  const handleZoomOut = () => setScale(prev => Math.max(prev - 0.1, 0.4));
-  const handleResetZoom = () => setScale(0.85);
+const STEPS: Array<{ id: StepId; title: string; description: string }> = [
+  { id: 'template', title: '选择模板', description: '确定简历视觉结构' },
+  { id: 'personal', title: '基础信息', description: '填写姓名、联系方式与目标岗位' },
+  { id: 'education', title: '教育经历', description: '补充学校、专业和时间' },
+  { id: 'experience', title: '经历项目', description: '填写工作经历或项目经历' },
+  { id: 'skills', title: '技能摘要', description: '整理技能与个人摘要' },
+  { id: 'finish', title: '完成生成', description: '检查预览并导出' },
+];
 
-  return (
-    <div className="h-full bg-slate-100/50 dark:bg-[#1e1e20] flex flex-col border-l border-zinc-200 dark:border-white/5 relative overflow-hidden">
-       {/* Header Toolbar */}
-       <div className="h-12 bg-white dark:bg-[#27272a] border-b border-zinc-200 dark:border-black/50 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
-          <div className="flex items-center gap-3">
-             <span className="text-xs font-mono font-medium text-zinc-600 dark:text-neutral-400">preview.pdf</span>
-             {highlightKey && (
-               <span 
-                 key={highlightKey}
-                 className="text-[10px] px-2 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 rounded-full animate-pulse"
-               >
-                 updated
-               </span>
-             )}
-          </div>
-          <div className="flex items-center gap-2">
-             <div className="flex items-center gap-1 mr-2 bg-slate-50 dark:bg-black/30 rounded-lg p-0.5 border border-slate-200 dark:border-white/5">
-                <button onClick={handleZoomOut} className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors">
-                    <ZoomOut size={14} />
-                </button>
-                <span className="text-[10px] w-8 text-center text-zinc-500 dark:text-neutral-500 font-mono">{Math.round(scale * 100)}%</span>
-                <button onClick={handleZoomIn} className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors">
-                    <ZoomIn size={14} />
-                </button>
-                <button onClick={handleResetZoom} className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors border-l border-slate-200 dark:border-white/5 ml-1">
-                    <RotateCcw size={14} />
-                </button>
-             </div>
-             <button 
-               onClick={() => onExport?.('pdf')}
-               className="text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white flex items-center gap-2 text-xs transition-colors hover:bg-slate-200 dark:hover:bg-white/5 px-3 py-1.5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/5"
-             >
-                <Download size={14} />
-                <span className="hidden sm:inline">Export PDF</span>
-             </button>
-          </div>
-       </div>
-       
-       <div className="flex-1 overflow-auto flex justify-center py-8 bg-slate-200/50 dark:bg-[#323639]">
-          <div style={{ width: `${210 * scale}mm`, minHeight: `${297 * scale}mm` }}>
-             <div className="bg-white text-black shadow-xl dark:shadow-2xl origin-top-left transition-all duration-300" style={{ transform: `scale(${scale})`, width: '210mm', minHeight: '297mm' }}>
-                <TemplateComponent data={data} scale={1} language={data.meta.language} />
-             </div>
-          </div>
-       </div>
-    </div>
-  );
+const emptyItem = (id: string): ResumeItem => ({ id, title: '', subtitle: '', dateRange: '', location: '', bullets: [{ id: `${id}-bullet-1`, raw: '' }] });
+
+const findOrCreateSection = (data: ResumeData, type: ResumeSection['type'], title: string): ResumeSection => (
+  data.sections.find((section) => section.type === type) || { id: type, type, title, items: [emptyItem(`${type}-1`)] }
+);
+
+const upsertSection = (data: ResumeData, nextSection: ResumeSection): ResumeData => {
+  const exists = data.sections.some((section) => section.type === nextSection.type);
+  return {
+    ...data,
+    sections: exists
+      ? data.sections.map((section) => (section.type === nextSection.type ? nextSection : section))
+      : [...data.sections, nextSection],
+  };
 };
+
+const updateFirstItem = (
+  data: ResumeData,
+  type: ResumeSection['type'],
+  title: string,
+  updater: (item: ResumeItem) => ResumeItem,
+): ResumeData => {
+  const section = findOrCreateSection(data, type, title);
+  const firstItem = section.items[0] || emptyItem(`${type}-1`);
+  return upsertSection(data, {
+    ...section,
+    title,
+    items: [updater(firstItem), ...section.items.slice(1)],
+  });
+};
+
+const getFirstItem = (data: ResumeData, type: ResumeSection['type'], title: string) => (
+  findOrCreateSection(data, type, title).items[0] || emptyItem(`${type}-1`)
+);
+
+const FormField = ({
+  label,
+  value,
+  onChange,
+  placeholder,
+  multiline = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  multiline?: boolean;
+}) => (
+  <label className="block">
+    <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{label}</span>
+    {multiline ? (
+      <textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        rows={4}
+        className="mt-2 w-full resize-none rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:ring-emerald-500/20"
+      />
+    ) : (
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className="mt-2 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:ring-emerald-500/20"
+      />
+    )}
+  </label>
+);
 
 const ResumeGeneratePage: React.FC = () => {
   const { language } = useLanguage();
-  const { 
-    data: resumeData, 
-    setData, 
-    updatePersonalInfo, 
-    updateSection, 
-    updateSummary,
-    addSection,
-    removeSection,
-    resetData,
-    updateLanguage,
-    isDirty,
-  } = useResumeData();
-  
-  const [selectedTemplate, setSelectedTemplate] = useState(resumeData.meta.templateId || 'classic');
-  const [detectedIndustry, setDetectedIndustry] = useState<IndustryConfig | undefined>(undefined);
-  const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const [highlightKey, setHighlightKey] = useState<string | undefined>(undefined);
-  const [engine, setEngine] = useState<ConversationEngine | null>(null);
-  const [isTyping, setIsTyping] = useState(false);
-  const [wizardSuggestions, setWizardSuggestions] = useState<string[]>([]);
-  const [isEngineInitialized, setIsEngineInitialized] = useState(false);
+  const { data, setData } = useResumeData();
+  const [stepIndex, setStepIndex] = useState(0);
+  const [isExporting, setIsExporting] = useState(false);
+  const currentStep = STEPS[stepIndex];
+  const selectedTemplate = data.meta.templateId || 'classic';
+  const education = getFirstItem(data, 'education', '教育经历');
+  const experience = getFirstItem(data, 'experience', '工作经历');
+  const project = getFirstItem(data, 'projects', '项目经历');
+  const skills = getFirstItem(data, 'skills', '技能专长');
 
-  // 初始化对话引擎
-  useEffect(() => {
-    trackFeatureUse('generate');
-    const newEngine = createConversationEngine(resumeData);
-    setEngine(newEngine);
-    
-    // 延迟初始化对话，确保UI已渲染
-    const timer = setTimeout(() => {
-      const initMessages = newEngine.initialize();
-      setMessages(initMessages);
-      setIsEngineInitialized(true);
-    }, 100);
-    
-    // 订阅引擎状态变化
-    const unsubscribe = newEngine.subscribe((state) => {
-      setWizardSuggestions(state.suggestions);
-    });
-    
-    return () => {
-      clearTimeout(timer);
-      unsubscribe();
-    };
-  }, []); // 只在组件挂载时初始化一次
+  const previewData = useMemo(
+    () => buildPreviewResumeData({ ...data, meta: { ...data.meta, language } }, selectedTemplate),
+    [data, language, selectedTemplate],
+  );
 
-  // 监听语言变化，同步更新简历数据中的语言设置
-  useEffect(() => {
-    if (resumeData.meta.language !== language) {
-      updateLanguage(language);
-    }
-  }, [language, resumeData.meta.language, updateLanguage]);
+  const updateData = (updater: (current: ResumeData) => ResumeData) => {
+    setData(updater({ ...data, meta: { ...data.meta, language } }));
+  };
 
-  // 行业自动检测：当目标职位变化时触发
-  useEffect(() => {
-    const targetPosition = resumeData.meta.targetPosition;
-    if (targetPosition && targetPosition !== '') {
-      const detected = detectIndustry(targetPosition);
-      if (detected) {
-        setDetectedIndustry(detected);
-        // 只有当行业发生变化时才更新
-        if (detected.id !== resumeData.meta.targetIndustry) {
-          setData({
-            ...resumeData,
-            meta: { ...resumeData.meta, targetIndustry: detected.id }
-          });
-        }
-      }
-    }
-  }, [resumeData, resumeData.meta.targetPosition, resumeData.meta.targetIndustry, setData]);
+  const handleTemplateChange = (templateId: string) => {
+    updateData((current) => ({ ...current, meta: { ...current.meta, templateId } }));
+  };
 
-  // 监听简历数据变化，触发预览高亮动效
-  useEffect(() => {
-    if (isDirty) {
-      setHighlightKey(Date.now().toString());
-      // 清除高亮状态
-      const timer = setTimeout(() => setHighlightKey(undefined), 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [resumeData, isDirty]);
-
-  // 使用 useMemo 优化预览性能
-  const previewData = useMemo(() => resumeData, [resumeData]);
-
-  // 处理发送消息 - 集成对话引擎
-  const handleSendMessage = useCallback((text: string) => {
-    if (!engine) return;
-    
-    // 立即显示用户消息
-    const userMessage: ConversationMessage = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: text,
-      type: 'user_input',
-      timestamp: Date.now(),
-    };
-    setMessages(prev => [...prev, userMessage]);
-    
-    // 显示思考状态
-    setIsTyping(true);
-    
-    // 使用 setTimeout 模拟 AI 处理延迟，提升用户体验
-    setTimeout(() => {
-      const responseMessages = engine.processInput(text);
-      setMessages(prev => [...prev, ...responseMessages]);
-      setIsTyping(false);
-    }, 300 + Math.random() * 400);
-  }, [engine]);
-
-  // 处理恢复版本
-  const handleRestoreVersion = useCallback((data: ResumeData) => {
-    setData(data);
-    setSelectedTemplate(data.meta.templateId || 'classic');
-  }, [setData]);
-
-  // 处理模板切换
-  const handleTemplateChange = useCallback((templateId: string) => {
-    setSelectedTemplate(templateId);
-    // 同步更新 resumeData 中的模板设置
-    setData({
-      ...resumeData,
-      meta: { ...resumeData.meta, templateId }
-    });
-  }, [resumeData, setData]);
-
-  // 处理导出
-  const handleExport = useCallback(async (format: 'pdf' | 'docx') => {
-    if (!resumeData) return;
-    
-    try {
-      await exportResume(format, resumeData, selectedTemplate);
-    } catch (error) {
-      console.error('Export failed:', error);
-      alert(`导出 ${format.toUpperCase()} 失败，请重试`);
-    }
-  }, [resumeData, selectedTemplate]);
-
-  // 将消息转换为 ChatPanel 需要的格式
-  const chatMessages: ChatMessage[] = useMemo(() => {
-    return messages.map(msg => ({
-      id: msg.id,
-      role: msg.role === 'user' ? 'user' : 'assistant',
-      content: msg.content,
-      timestamp: msg.timestamp,
-      suggestions: msg.type === 'question' ? wizardSuggestions : undefined,
+  const handleGenerate = () => {
+    updateData((current) => ({
+      ...current,
+      summary: current.summary || [
+        current.meta.targetPosition ? `目标岗位：${current.meta.targetPosition}` : '',
+        current.sections.find((section) => section.type === 'skills')?.items[0]?.title
+          ? `核心技能：${current.sections.find((section) => section.type === 'skills')?.items[0]?.title}`
+          : '',
+      ].filter(Boolean).join('。'),
     }));
-  }, [messages, wizardSuggestions]);
+    setStepIndex(STEPS.length - 1);
+  };
 
-  // 简历操作 API - 为对话引擎预留
-  const resumeOperations = useMemo(() => ({
-    updatePersonalInfo,
-    updateSection,
-    updateSummary,
-    addSection,
-    removeSection,
-    resetData,
-    getCurrentData: () => resumeData,
-  }), [updatePersonalInfo, updateSection, updateSummary, addSection, removeSection, resetData, resumeData]);
+  const handleExport = async (format: 'pdf' | 'docx') => {
+    setIsExporting(true);
+    try {
+      await exportResume(format, data, selectedTemplate);
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
-  return (
-    <>
-      <ChatPanel
-        messages={chatMessages}
-        activeAgentId={AgentId.RESUME_GENERATOR}
-        onSendMessage={handleSendMessage}
-        onSwitchAgent={() => {}}
-        isTyping={isTyping}
-        suggestions={wizardSuggestions}
-        placeholder="输入消息，或选择上方快捷选项..."
-        mode="copilot"
-        onModeChange={(mode) => console.log('Mode changed:', mode)}
-        rightContent={
-          <div className="h-full flex flex-col">
-            {/* ResumeWizard 悬浮面板 */}
-            {engine && isEngineInitialized && (
-              <div className="shrink-0 z-10">
-                <ResumeWizard
-                  engine={engine}
-                  onMessage={(msgs) => {
-                    setMessages(prev => [...prev, ...msgs]);
-                  }}
-                  onResumeUpdate={(data) => {
-                    setData(data);
-                  }}
-                  className="m-4"
-                />
-              </div>
-            )}
-            <div className="flex-1 min-h-0">
-              <ResumePreview 
-                templateId={selectedTemplate}
-                data={previewData}
-                highlightKey={highlightKey}
-                onExport={handleExport}
-              />
+  const renderStep = () => {
+    if (currentStep.id === 'template') {
+      return (
+        <div className="space-y-4">
+          <TemplateSelector selected={selectedTemplate} onSelect={handleTemplateChange} />
+          <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-200">
+            选择模板后可以直接进入下一步。右侧是结构化预览，填写内容后会替换为你的真实简历。
+          </p>
+        </div>
+      );
+    }
+
+    if (currentStep.id === 'personal') {
+      return (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="姓名" value={data.personalInfo.name || ''} onChange={(name) => updateData((current) => ({ ...current, personalInfo: { ...current.personalInfo, name } }))} placeholder="例如：李雷" />
+          <FormField label="目标岗位" value={data.meta.targetPosition || ''} onChange={(targetPosition) => updateData((current) => ({ ...current, meta: { ...current.meta, targetPosition } }))} placeholder="例如：产品经理" />
+          <FormField label="邮箱" value={data.personalInfo.email || ''} onChange={(email) => updateData((current) => ({ ...current, personalInfo: { ...current.personalInfo, email } }))} placeholder="name@example.com" />
+          <FormField label="电话" value={data.personalInfo.phone || ''} onChange={(phone) => updateData((current) => ({ ...current, personalInfo: { ...current.personalInfo, phone } }))} placeholder="手机号" />
+          <FormField label="城市" value={data.personalInfo.location || ''} onChange={(location) => updateData((current) => ({ ...current, personalInfo: { ...current.personalInfo, location } }))} placeholder="例如：上海" />
+          <FormField label="作品集 / 主页" value={data.personalInfo.portfolio || ''} onChange={(portfolio) => updateData((current) => ({ ...current, personalInfo: { ...current.personalInfo, portfolio } }))} placeholder="可选" />
+        </div>
+      );
+    }
+
+    if (currentStep.id === 'education') {
+      return (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="学校" value={education.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, title })))} placeholder="例如：示例大学" />
+          <FormField label="专业 / 学历" value={education.subtitle || ''} onChange={(subtitle) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, subtitle })))} placeholder="例如：信息管理与信息系统 / 本科" />
+          <FormField label="时间" value={education.dateRange || ''} onChange={(dateRange) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, dateRange })))} placeholder="例如：2022 - 2026" />
+          <FormField label="地点" value={education.location || ''} onChange={(location) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, location })))} placeholder="可选" />
+        </div>
+      );
+    }
+
+    if (currentStep.id === 'experience') {
+      return (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="工作 / 实习职位" value={experience.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'experience', '工作经历', (item) => ({ ...item, title })))} placeholder="例如：产品运营实习生" />
+            <FormField label="公司 / 组织" value={experience.subtitle || ''} onChange={(subtitle) => updateData((current) => updateFirstItem(current, 'experience', '工作经历', (item) => ({ ...item, subtitle })))} placeholder="例如：某科技公司" />
+            <FormField label="时间" value={experience.dateRange || ''} onChange={(dateRange) => updateData((current) => updateFirstItem(current, 'experience', '工作经历', (item) => ({ ...item, dateRange })))} placeholder="例如：2025.06 - 2025.09" />
+            <FormField label="经历描述" value={experience.bullets[0]?.raw || ''} onChange={(raw) => updateData((current) => updateFirstItem(current, 'experience', '工作经历', (item) => ({ ...item, bullets: [{ id: item.bullets[0]?.id || 'experience-bullet-1', raw }] })))} placeholder="写真实职责、行动和结果" multiline />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="项目名称" value={project.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'projects', '项目经历', (item) => ({ ...item, title })))} placeholder="例如：校园二手交易平台" />
+            <FormField label="项目角色" value={project.subtitle || ''} onChange={(subtitle) => updateData((current) => updateFirstItem(current, 'projects', '项目经历', (item) => ({ ...item, subtitle })))} placeholder="例如：前端负责人" />
+            <div className="sm:col-span-2">
+              <FormField label="项目描述" value={project.bullets[0]?.raw || ''} onChange={(raw) => updateData((current) => updateFirstItem(current, 'projects', '项目经历', (item) => ({ ...item, bullets: [{ id: item.bullets[0]?.id || 'project-bullet-1', raw }] })))} placeholder="写真实项目内容，不需要编造指标" multiline />
             </div>
           </div>
-        }
-        leftTopContent={
-          <div className="space-y-4">
-            {/* 简历向导进度 */}
-            {engine && (
-              <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/10 p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-semibold">简历向导</span>
-                  <CompletionBadge engine={engine} />
-                </div>
-                <CompactProgress engine={engine} />
-              </div>
-            )}
-            <TemplateSelector
-              selected={selectedTemplate}
-              onSelect={handleTemplateChange}
-              industryId={detectedIndustry?.id}
-            />
-            <VersionHistory
-              currentData={resumeData}
-              onRestore={handleRestoreVersion}
-              isDirty={isDirty}
-            />
+        </div>
+      );
+    }
+
+    if (currentStep.id === 'skills') {
+      return (
+        <div className="space-y-4">
+          <FormField label="技能专长" value={skills.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'skills', '技能专长', (item) => ({ ...item, title, bullets: [] })))} placeholder="例如：React、TypeScript、用户访谈、SQL" />
+          <FormField label="个人摘要" value={data.summary || ''} onChange={(summary) => updateData((current) => ({ ...current, summary }))} placeholder="用 1-2 句话总结你的真实背景和目标" multiline />
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-5">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-100">
+          <div className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="h-5 w-5" />
+            简历已根据你填写的内容生成
           </div>
-        }
-      />
-    </>
+          <p className="mt-2 text-sm leading-6">请检查右侧预览。导出按钮只会导出当前这份简历，不会使用模板样张。</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button type="button" onClick={() => void handleExport('pdf')} disabled={isExporting} className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-zinc-900">
+            <Download className="h-4 w-4" />
+            导出 PDF
+          </button>
+          <button type="button" onClick={() => void handleExport('docx')} disabled={isExporting} className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100">
+            <FileText className="h-4 w-4" />
+            导出 DOCX
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="grid h-full grid-cols-1 overflow-hidden bg-zinc-50 dark:bg-[#09090b] lg:grid-cols-[minmax(420px,0.9fr)_1.1fr]">
+      <section className="flex min-h-0 flex-col overflow-y-auto border-r border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-black/30 md:p-6">
+        <div className="mb-5">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+            <Sparkles className="h-3.5 w-3.5" />
+            简历生成向导
+          </div>
+          <h1 className="mt-3 text-2xl font-bold text-zinc-900 dark:text-white">一步步生成你的真实简历</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">每一步都有明确按钮，右侧预览会同步展示当前填写内容。</p>
+        </div>
+
+        <div className="mb-5 grid grid-cols-3 gap-2">
+          {STEPS.map((step, index) => (
+            <button
+              key={step.id}
+              type="button"
+              onClick={() => setStepIndex(index)}
+              className={`rounded-xl border px-3 py-2 text-left transition ${
+                index === stepIndex
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100'
+                  : index < stepIndex
+                    ? 'border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300'
+                    : 'border-zinc-200 bg-white text-zinc-400 dark:border-white/10 dark:bg-transparent dark:text-zinc-500'
+              }`}
+            >
+              <div className="text-xs font-bold">{index + 1}. {step.title}</div>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5 dark:border-white/10 dark:bg-white/5">
+          <div className="mb-5">
+            <h2 className="text-lg font-bold text-zinc-900 dark:text-white">{currentStep.title}</h2>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{currentStep.description}</p>
+          </div>
+          {renderStep()}
+        </div>
+
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
+            disabled={stepIndex === 0}
+            className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            上一步
+          </button>
+
+          {currentStep.id === 'skills' ? (
+            <button
+              type="button"
+              onClick={handleGenerate}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
+            >
+              完成生成
+              <CheckCircle2 className="h-4 w-4" />
+            </button>
+          ) : currentStep.id !== 'finish' ? (
+            <button
+              type="button"
+              onClick={() => setStepIndex((prev) => Math.min(STEPS.length - 1, prev + 1))}
+              className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+            >
+              下一步
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setStepIndex(0)}
+              className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100"
+            >
+              返回模板
+            </button>
+          )}
+        </div>
+      </section>
+
+      <aside className="min-h-0">
+        <ResumePreview data={previewData} templateId={selectedTemplate} />
+      </aside>
+    </div>
   );
 };
 

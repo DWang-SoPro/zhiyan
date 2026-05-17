@@ -12,14 +12,17 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const multer = require('multer');
-const { handleChatRequest, handleDiagnoseRequest, updateUserProfile, getDynamicPrompts, updateJobFilters, searchJobs, getSession } = require('./api');
+const { handleChatRequest, handleDiagnoseRequest, updateUserProfile, getDynamicPrompts, updateJobFilters, searchJobs, getSession, getSessionCount } = require('./api');
 const { validateFile, parseResume } = require('./resumeParser');
 const { scoreResume } = require('./scoringEngine');
 const careerAssessmentRoutes = require('./careerAssessment');
 
 const PORT = process.env.PORT || 3001;
 const app = express();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 // Security: Helmet middleware for security headers
 app.use(helmet({
@@ -210,7 +213,7 @@ if (process.env.NODE_ENV !== 'production') {
             res.json({
                 profile: memory.profile,
                 contexts: memory.contexts,
-                sessionCount: sessions.size,
+                sessionCount: getSessionCount(),
                 note: 'Debug endpoint - only available in development'
             });
         } catch (error) {

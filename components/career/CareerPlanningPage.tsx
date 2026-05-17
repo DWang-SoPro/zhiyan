@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import AssessmentEngine from './AssessmentEngine';
 import CareerReport from './CareerReport';
 import { CareerPlanningReportData } from '../../types/careerAssessment';
@@ -53,10 +54,12 @@ const loadStoredReport = (): CareerPlanningReportData | null => {
 };
 
 export const CareerPlanningPage: React.FC = () => {
+  const location = useLocation();
+  const focusPhase = (location.state as { assessmentPhase?: 'holland' | 'values' } | null)?.assessmentPhase;
   const [storedReport, setStoredReport] = useState<CareerPlanningReportData | null>(() => loadStoredReport());
   const [engineKey, setEngineKey] = useState(0);
 
-  const mode = useMemo(() => (storedReport ? 'report' : 'assessment'), [storedReport]);
+  const mode = useMemo(() => (storedReport && !focusPhase ? 'report' : 'assessment'), [focusPhase, storedReport]);
 
   const handleViewReport = (payload: CareerPlanningReportData) => {
     try {
@@ -81,7 +84,7 @@ export const CareerPlanningPage: React.FC = () => {
   return (
     <div className="h-full overflow-y-auto bg-zinc-50 px-4 py-5 dark:bg-[#09090b] md:px-6 md:py-6">
       <div className="mx-auto w-full max-w-7xl">
-        <AssessmentEngine key={engineKey} onViewReport={handleViewReport} />
+        <AssessmentEngine key={`${engineKey}-${focusPhase || 'default'}`} onViewReport={handleViewReport} focusPhase={focusPhase} />
       </div>
     </div>
   );

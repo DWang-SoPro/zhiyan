@@ -5,9 +5,11 @@ import { sendMessageToBackend } from '../services/llmService';
 import { AgentId } from '../types';
 import Markdown from 'react-markdown';
 import DiagnosisDashboard from '../components/diagnosis/DiagnosisDashboard';
-import { parseDiagnosisResult } from '../services/diagnosisParser';
+import { buildDiagnosisFromInputs, buildDiagnosisMarkdown, parseDiagnosisResult } from '../services/diagnosisParser';
 import { useNavigate } from 'react-router-dom';
 import { trackFeatureUse } from '../services/analyticsService';
+import { ResumeData } from '../types/resume';
+import { convertParsedResumeToResumeData } from '../services/resumeInputService';
 
 const ResumeDiagnosePage: React.FC = () => {
   const navigate = useNavigate();
@@ -18,11 +20,14 @@ const ResumeDiagnosePage: React.FC = () => {
   const [result, setResult] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'visual' | 'text'>('visual');
+  const [resumeData, setResumeData] = useState<ResumeData | null>(null);
+  const [visualDiagnosis, setVisualDiagnosis] = useState<ReturnType<typeof buildDiagnosisFromInputs> | null>(null);
 
   const diagnosisResult = useMemo(() => {
+    if (visualDiagnosis) return visualDiagnosis;
     if (!result) return null;
     return parseDiagnosisResult(result);
-  }, [result]);
+  }, [result, visualDiagnosis]);
 
   const handleUpload = (uploadedFile: File) => {
     setFile(uploadedFile);
@@ -54,10 +59,16 @@ const ResumeDiagnosePage: React.FC = () => {
       if (!uploadRes.ok) {
         throw new Error(uploadData.error || '解析简历失败，请重试');
       }
+      const parsedResume = convertParsedResumeToResumeData(uploadData.parsed);
+      const localDiagnosis = buildDiagnosisFromInputs(parsedResume, jdText);
+      const localMarkdown = buildDiagnosisMarkdown(localDiagnosis);
+      setResumeData(parsedResume);
+      setVisualDiagnosis(localDiagnosis);
+      setResult(localMarkdown);
 
       // 2. Start Diagnosis Stream
       const contextData = {
-        resumeData: uploadData.parsed?.structuredData || uploadData.parsed?.rawText || '简历无内容',
+        resumeData: parsedResume,
         targetJobDescription: jdText
       };
 
@@ -66,7 +77,7 @@ const ResumeDiagnosePage: React.FC = () => {
         AgentId.RESUME_DIAGNOSTICIAN,
         contextData,
         (partial) => {
-          setResult(partial);
+          setResult(partial || localMarkdown);
         },
         '/resume/diagnose'
       );
@@ -135,7 +146,7 @@ const ResumeDiagnosePage: React.FC = () => {
             {viewMode === 'visual' && diagnosisResult ? (
               <DiagnosisDashboard 
                 diagnosis={diagnosisResult} 
-                onOptimize={() => navigate('/resume/optimize', { state: { rawReport: result, jdText } })}
+                onOptimize={() => navigate('/resume/optimize', { state: { rawReport: result, jdText, resumeData } })}
               />
             ) : (
               <div className="prose dark:prose-invert max-w-none text-zinc-700 dark:text-zinc-300">
@@ -146,7 +157,7 @@ const ResumeDiagnosePage: React.FC = () => {
 
           {!isDiagnosing && (
             <button
-              onClick={() => { setResult(''); setStep(1); setFile(null); setJdText(''); setViewMode('visual'); }}
+              onClick={() => { setResult(''); setStep(1); setFile(null); setJdText(''); setViewMode('visual'); setVisualDiagnosis(null); setResumeData(null); }}
               className="mt-8 w-full py-3 px-4 bg-zinc-100 hover:bg-zinc-200 dark:bg-white/5 dark:hover:bg-white/10 text-zinc-900 dark:text-white rounded-xl transition-colors font-medium"
             >
               重新诊断
