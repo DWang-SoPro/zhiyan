@@ -132,12 +132,47 @@ export async function mockResumeUpload(page: Page) {
       body: JSON.stringify({
         success: true,
         parsed: {
-          rawText: '张三\n前端工程师\n5年工作经验\n精通 React, Vue, TypeScript',
+          rawText: '张三\n前端工程师\n5年工作经验\n主导前端性能优化，将首屏加载时间从3秒缩短至1秒\n负责 React、Vue、TypeScript 项目开发\n搭建组件库并推动团队复用',
           structuredData: {
-            name: '张三',
-            title: '前端工程师',
-            experience: '5年',
-            skills: ['React', 'Vue', 'TypeScript'],
+            personalInfo: {
+              name: '张三',
+              email: 'zhangsan@example.com',
+              phone: '13800138000',
+              location: '上海',
+            },
+            rawText: '张三\n前端工程师\n5年工作经验\n主导前端性能优化，将首屏加载时间从3秒缩短至1秒\n负责 React、Vue、TypeScript 项目开发\n搭建组件库并推动团队复用',
+            sections: [
+              {
+                title: '工作经历',
+                items: [
+                  {
+                    title: '前端工程师',
+                    subtitle: '科技有限公司',
+                    bullets: [
+                      '主导前端性能优化，将首屏加载时间从3秒缩短至1秒',
+                      '负责 React、Vue、TypeScript 项目开发和组件库建设',
+                      '参与需求评审、技术方案设计和跨团队协作交付',
+                    ],
+                  },
+                ],
+              },
+              {
+                title: '项目经历',
+                items: [
+                  {
+                    title: '企业级数据看板',
+                    subtitle: '前端负责人',
+                    bullets: [
+                      '搭建可复用图表组件，支持销售、运营和管理层多角色分析',
+                    ],
+                  },
+                ],
+              },
+              {
+                title: '技能专长',
+                items: ['React、Vue、TypeScript、前端工程化、性能优化'],
+              },
+            ],
           },
         },
       }),

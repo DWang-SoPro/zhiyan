@@ -16,9 +16,12 @@ const { handleChatRequest, handleDiagnoseRequest, updateUserProfile, getDynamicP
 const { validateFile, parseResume } = require('./resumeParser');
 const { scoreResume } = require('./scoringEngine');
 const careerAssessmentRoutes = require('./careerAssessment');
+const { createAuthMiddleware, createAuthRouter, getDefaultAuthStore } = require('./authRoutes');
+const { createAdminRouter } = require('./adminRoutes');
 
 const PORT = process.env.PORT || 3001;
 const app = express();
+const authStore = getDefaultAuthStore();
 const upload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024 },
@@ -38,9 +41,14 @@ app.use(helmet({
 }));
 
 // Security: CORS with specific origins
-const allowedOrigins = process.env.ALLOWED_ORIGINS 
-    ? process.env.ALLOWED_ORIGINS.split(',') 
-    : ['http://localhost:5173', 'http://localhost:3000'];
+const defaultAllowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000', 'http://127.0.0.1:3000'];
+const configuredAllowedOrigins = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map(origin => origin.trim()).filter(Boolean)
+    : [];
+const allowedOrigins = Array.from(new Set([
+    ...configuredAllowedOrigins,
+    ...(process.env.NODE_ENV === 'production' ? [] : defaultAllowedOrigins),
+]));
 
 app.use(cors({ 
     origin: function(origin, callback) {
@@ -53,7 +61,7 @@ app.use(cors({
             callback(new Error('Not allowed by CORS'));
         }
     },
-    methods: ['GET', 'POST', 'OPTIONS'], 
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Session-Id'],
     credentials: true
 }));
@@ -78,10 +86,13 @@ const chatLimiter = rateLimit({
 });
 
 app.use(express.json({ limit: '10mb' }));
+app.use('/api/auth', createAuthRouter({ store: authStore }));
+app.use(createAuthMiddleware(authStore));
+app.use('/api/admin', createAdminRouter({ store: authStore }));
 
 // --- Middleware: Extract Session ID ---
 app.use((req, res, next) => {
-    req.sessionId = req.headers['x-session-id'] || 'default_guest';
+    req.sessionId = req.authUser ? `user_${req.authUser.id}` : (req.headers['x-session-id'] || 'default_guest');
     next();
 });
 
@@ -184,6 +195,9 @@ app.post('/api/jobs/search', async (req, res) => {
  */
 app.get('/api/profile', (req, res) => {
     try {
+        if (req.authUser) {
+            return res.json(authStore.getProfile(req.authUser.id));
+        }
         const memory = getSession(req.sessionId);
         res.json(memory.profile || {});
     } catch (error) {
@@ -194,6 +208,10 @@ app.get('/api/profile', (req, res) => {
 
 app.post('/api/profile', async (req, res) => {
     try {
+        if (req.authUser) {
+            authStore.updateProfile(req.authUser.id, req.body);
+            return res.json({ success: true });
+        }
         updateUserProfile(req.sessionId, req.body);
         res.json({ success: true });
     } catch (error) {
@@ -301,6 +319,9 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     app.use(express.static('dist'));
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(__dirname, '..', 'dist', 'index.html'));
+    });
   }
 
   // --- Server Start ---

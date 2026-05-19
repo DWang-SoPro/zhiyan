@@ -12,6 +12,7 @@ import {
   RadarScore,
 } from '../types/careerAssessment';
 import { ResumeData } from '../types/resume';
+import { getAuthHeaders } from './authService';
 
 const LOCAL_API_BASE_URL = '/api';
 const STORAGE_KEY = 'ccai_career_assessment';
@@ -32,6 +33,7 @@ const getSessionId = (): string => {
 const getHeaders = () => ({
   'Content-Type': 'application/json',
   'X-Session-Id': getSessionId(),
+  ...getAuthHeaders(),
 });
 
 interface RetryConfig {

@@ -2,6 +2,7 @@
 import { ChatMessage, AgentId, BackendResponse, UserProfile, Job, MindMapData } from '../types';
 import { ResumeMode } from '../types/resume';
 import { INITIAL_LATEX, AGENTS_CONFIG, MOCK_JOBS } from '../constants';
+import { getAuthHeaders } from './authService';
 
 const LOCAL_API_BASE_URL = '/api';
 
@@ -19,7 +20,8 @@ const getSessionId = (): string => {
 
 const getHeaders = () => ({
     "Content-Type": "application/json",
-    "X-Session-Id": getSessionId()
+    "X-Session-Id": getSessionId(),
+    ...getAuthHeaders()
 });
 
 interface AgentState {

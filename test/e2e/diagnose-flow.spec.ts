@@ -63,8 +63,7 @@ test.describe('Resume Diagnose Flow', () => {
     await startButton.click();
 
     // Step 9: Wait for diagnosis to complete and show results
-    await expect(page.locator('text=AI 正在分析匹配度')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('text=诊断结果').or(page.locator('text=可视化仪表盘'))).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: '诊断结果' })).toBeVisible({ timeout: 15000 });
   });
 
   test('should show error when JD is too short', async ({ page }) => {
@@ -80,6 +79,7 @@ test.describe('Resume Diagnose Flow', () => {
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4 test'),
     });
+    await expect(page.locator('text=下一步')).toBeVisible({ timeout: 5000 });
 
     // Enter short JD
     const jdTextarea = page.locator('textarea').first();
@@ -105,17 +105,18 @@ test.describe('Resume Diagnose Flow', () => {
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4 test'),
     });
+    await expect(page.locator('text=下一步')).toBeVisible({ timeout: 5000 });
 
     const jdTextarea = page.locator('textarea').first();
     await jdTextarea.fill(`高级前端工程师
-职责：前端开发、架构设计
-要求：React 3年经验、TypeScript`);
+职责：负责前端开发、架构设计、性能优化和组件库建设。
+要求：React 3 年以上经验，熟悉 TypeScript、工程化、团队协作和复杂业务交付。`);
 
     const startButton = page.locator('button').filter({ hasText: '开始诊断' });
     await startButton.click();
 
     // Wait for results
-    await expect(page.locator('text=诊断结果')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: '诊断结果' })).toBeVisible({ timeout: 15000 });
 
     // Test view mode switching buttons exist
     const visualButton = page.locator('button').filter({ hasText: '可视化仪表盘' });
@@ -137,15 +138,16 @@ test.describe('Resume Diagnose Flow', () => {
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4 test'),
     });
+    await expect(page.locator('text=下一步')).toBeVisible({ timeout: 5000 });
 
     const jdTextarea = page.locator('textarea').first();
-    await jdTextarea.fill('高级前端工程师职位，要求3年以上React经验，熟悉TypeScript和前端工程化');
+    await jdTextarea.fill('高级前端工程师职位，要求 3 年以上 React 经验，熟悉 TypeScript、前端工程化、性能优化、组件库建设和跨团队协作交付。');
 
     const startButton = page.locator('button').filter({ hasText: '开始诊断' });
     await startButton.click();
 
     // Wait for results
-    await expect(page.locator('text=诊断结果')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: '诊断结果' })).toBeVisible({ timeout: 15000 });
 
     // Verify restart button exists
     const restartButton = page.locator('button').filter({ hasText: '重新诊断' });

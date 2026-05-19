@@ -48,6 +48,10 @@ coverage/
 /playwright/.cache/
 /e2e-report/
 
+# Runtime data
+server/data/*.sqlite
+server/data/*.sqlite-*
+
 # Misc
 *.log
 .cache/

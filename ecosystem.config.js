@@ -18,6 +18,7 @@ module.exports = {
       env_production: {
         NODE_ENV: 'production',
         PORT: 3001,
+        AUTH_DB_PATH: '/var/lib/careerai/auth.sqlite',
       },
     },
   ],

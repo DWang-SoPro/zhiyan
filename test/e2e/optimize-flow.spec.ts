@@ -35,9 +35,8 @@ test.describe('Resume Optimize Flow', () => {
       buffer: mockPdfContent,
     });
 
-    // Step 5: Wait for analysis and score report
-    await expect(page.locator('text=AI 正在分析简历')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('text=简历评分报告').or(page.locator('text=综合评分'))).toBeVisible({ timeout: 15000 });
+    // Step 5: Wait for analysis to finish and score report to appear
+    await expect(page.getByRole('heading', { name: '简历评分报告' })).toBeVisible({ timeout: 15000 });
 
     // Step 6: Start optimization
     const startButton = page.locator('button').filter({ hasText: '开始逐条优化' });
@@ -101,19 +100,23 @@ test.describe('Resume Optimize Flow', () => {
     // Accept or skip all suggestions (up to 5)
     await expect(page.locator('text=逐条优化')).toBeVisible({ timeout: 5000 });
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
+      if (await page.locator('text=优化完成').isVisible({ timeout: 500 }).catch(() => false)) {
+        break;
+      }
+
       const acceptButton = page.locator('button').filter({ hasText: '采纳修改' }).first();
       const skipButton = page.locator('button').filter({ hasText: '跳过' }).first();
       
       if (await acceptButton.isVisible().catch(() => false)) {
         await acceptButton.click();
-        await page.waitForTimeout(500);
       } else if (await skipButton.isVisible().catch(() => false)) {
         await skipButton.click();
-        await page.waitForTimeout(500);
       } else {
         break; // No more suggestions or at summary
       }
     }
+
+    await expect(page.locator('text=优化完成')).toBeVisible({ timeout: 5000 });
   });
 });

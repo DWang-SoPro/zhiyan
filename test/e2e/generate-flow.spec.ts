@@ -1,12 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { mockLLMResponses } from './helpers/mock-utils';
 
+const clickNext = async (page: any) => {
+  await page.locator('button').filter({ hasText: '下一步' }).last().click();
+};
+
 test.describe('Resume Generate Flow', () => {
   test.beforeEach(async ({ page }) => {
     await mockLLMResponses(page);
   });
 
-  test('should complete generate flow: entry → select AI Resume Generate → template selection → chat → preview updates', async ({ page }) => {
+  test('should complete generate flow: entry → select AI Resume Generate → wizard → preview updates', async ({ page }) => {
     // Step 1: Navigate to entry page
     await page.goto('/resume');
     await expect(page.locator('h1')).toContainText('AI 简历工坊');
@@ -22,26 +26,23 @@ test.describe('Resume Generate Flow', () => {
     // Wait for page to fully load
     await page.waitForLoadState('networkidle');
 
-    // Step 4: Verify chat panel is present with the wizard greeting
-    await expect(page.locator('text=简历向导').or(page.locator('text=我是你的简历助手'))).toBeVisible({ timeout: 10000 });
+    // Step 4: Verify wizard shell is present
+    await expect(page.locator('text=简历生成向导')).toBeVisible({ timeout: 10000 });
 
     // Step 5: Verify templates are displayed
     const templateSelector = page.locator('text=选择模板').or(page.locator('[class*="template"]'));
     await expect(templateSelector.first()).toBeVisible({ timeout: 5000 });
 
-    // Step 6: Find and interact with chat input
-    const chatInput = page.locator('input[type="text"]').first().or(page.locator('textarea').first());
-    await expect(chatInput).toBeVisible({ timeout: 5000 });
+    // Step 6: Move into basic information and verify preview updates
+    await clickNext(page);
+    await expect(page.locator('text=基础信息').first()).toBeVisible({ timeout: 5000 });
 
-    // Step 7: Send a message in chat
-    await chatInput.fill('请帮我生成一份前端工程师的简历');
-    await chatInput.press('Enter');
+    const inputs = page.locator('input');
+    await inputs.nth(0).fill('李明');
+    await inputs.nth(1).fill('前端工程师');
 
-    // Step 8: Verify AI response appears (mock response contains specific text)
-    await expect(page.locator('text=你好').or(page.locator('text=简历生成助手'))).toBeVisible({ timeout: 10000 });
-
-    // Step 9: Verify preview panel is visible
-    await expect(page.locator('text=preview.pdf').or(page.locator('[class*="preview"]'))).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=李明').first()).toBeVisible({ timeout: 5000 });
+    await expect(inputs.nth(1)).toHaveValue('前端工程师');
   });
 
   test('should allow template switching during generate flow', async ({ page }) => {
@@ -53,15 +54,19 @@ test.describe('Resume Generate Flow', () => {
     await expect(templateSection.first()).toBeVisible({ timeout: 10000 });
   });
 
-  test('should show version history in generate flow', async ({ page }) => {
+  test('should show export actions after finishing the generate wizard', async ({ page }) => {
     await page.goto('/resume/generate');
     await page.waitForLoadState('networkidle');
 
-    // Look for version history section
-    const versionHistory = page.locator('text=版本历史').or(page.locator('text=Version')).or(page.locator('[class*="version"]'));
-    const isVisible = await versionHistory.first().isVisible({ timeout: 5000 }).catch(() => false);
-    
-    // Version history should be present in the UI
-    expect(isVisible || await page.locator('button, div').filter({ hasText: /版本/ }).count() > 0).toBeTruthy();
+    await clickNext(page);
+    await clickNext(page);
+    await clickNext(page);
+    await clickNext(page);
+
+    await page.getByRole('button', { name: '完成生成', exact: true }).click();
+
+    await expect(page.locator('text=简历已根据你填写的内容生成')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('button').filter({ hasText: '导出 PDF' })).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('button').filter({ hasText: '导出 DOCX' })).toBeVisible({ timeout: 5000 });
   });
 });

@@ -22,7 +22,36 @@ const SCENARIO_TITLE = '中秋花车巡游任务招募';
 const SCENARIO_TEXT =
   '6 大任务组（不可重复，选前 3 项）：创意设计组｜艺术型 A：设计花车、图案、灯光装饰；调研策划组｜研究型 I：资料分析、方案撰写、流程优化；技术搭建组｜现实型 R：结构组装、设备调试、落地执行；演出服务组｜社会型 S：节目组织、观众引导、服务他人；统筹指挥组｜企业型 E：任务分配、进度把控、带队推进；文案宣传组｜常规型 C：文案撰写、信息整理、规则执行';
 
-const GENERIC_ERROR_MESSAGE = 'AI 解读暂时不可用，请稍后重试。';
+const GENERIC_ERROR_MESSAGE = 'AI 解读暂时不可用，已先使用本地职业兴趣说明，你可以继续下一步。';
+
+const buildLocalHollandResult = (types: HollandType[]): HollandAssessmentResult => {
+  const interpretations = types.map((type) => {
+    const meta = hollandMeta.get(type);
+    if (!meta) {
+      return `${type} 型兴趣倾向已记录，后续报告会继续结合你的价值观、能力和背景进行综合判断。`;
+    }
+
+    const careers = meta.careers?.length ? `典型方向包括：${meta.careers.join('、')}。` : '';
+    return `${meta.name}（${type}）：${meta.traits}${careers}`;
+  });
+
+  const labels = types
+    .map((type) => {
+      const meta = hollandMeta.get(type);
+      return meta ? `${meta.name}（${type}）` : type;
+    })
+    .join('、');
+
+  interpretations.push(
+    `${types.join('')} 组合显示你当前更偏向${labels}的交叉方向。建议后续结合职业价值观、优势能力和专业背景，优先寻找既能解决实际问题、又需要分析判断与创意表达的任务场景。`,
+  );
+
+  return {
+    code: types.join(''),
+    types,
+    interpretations,
+  };
+};
 
 const hollandOptions: SortSelectItem[] = HOLLAND_TYPES.map((item) => {
   const [groupName, details = ''] = item.scenario.split(' — ');
@@ -134,9 +163,12 @@ export const HollandAssessment: React.FC<HollandAssessmentProps> = ({
       .catch((err: unknown) => {
         if (!isActive || requestIdRef.current !== currentRequestId) return;
 
-        resolvedKeyRef.current = '';
-        setResult(null);
-        console.error('Failed to interpret Holland result:', err);
+        const fallbackResult = buildLocalHollandResult(selectedTypes);
+        resolvedKeyRef.current = currentKey;
+        setIsLoading(false);
+        setResult(fallbackResult);
+        onComplete(fallbackResult);
+        console.warn('Failed to interpret Holland result, using local fallback:', err);
         setError(GENERIC_ERROR_MESSAGE);
       })
       .finally(() => {

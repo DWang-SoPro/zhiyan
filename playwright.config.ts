@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const nodeExecutable = `"${process.execPath}"`;
+
 export default defineConfig({
   testDir: './test/e2e',
   fullyParallel: true,
@@ -20,7 +22,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm run dev',
+    command: `${nodeExecutable} ./scripts/e2e-webserver.mjs`,
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,

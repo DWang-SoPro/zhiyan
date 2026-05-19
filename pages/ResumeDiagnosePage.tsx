@@ -35,8 +35,8 @@ const ResumeDiagnosePage: React.FC = () => {
   };
 
   const handleStartDiagnosis = async () => {
-    if (!file || jdText.length <= 50) {
-      setError('请确保已上传简历，并填写超过50个字符的职位描述。');
+    if (!file || jdText.trim().length < 50) {
+      setError('请确保已上传简历，并填写至少 50 个字符的职位描述。');
       return;
     }
 
@@ -268,13 +268,13 @@ const ResumeDiagnosePage: React.FC = () => {
           <div className="flex flex-col items-center justify-center pt-6 pb-10">
             <button
               onClick={handleStartDiagnosis}
-              disabled={!isValid || isDiagnosing}
+              disabled={isDiagnosing}
               className={`
                 relative overflow-hidden group w-full sm:w-80 h-14 rounded-2xl font-bold text-lg transition-all duration-300
                 flex items-center justify-center gap-2
                 ${isValid && !isDiagnosing
                   ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:scale-105 shadow-xl shadow-zinc-900/20 dark:shadow-white/10'
-                  : 'bg-zinc-200 dark:bg-white/10 text-zinc-400 cursor-not-allowed'
+                  : 'bg-zinc-200 dark:bg-white/10 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-300 dark:hover:bg-white/15'
                 }
               `}
             >
