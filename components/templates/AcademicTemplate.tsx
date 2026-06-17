@@ -67,6 +67,7 @@ const AcademicTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSecti
                     )}
 
                     {item.courses && <div className="text-base italic mb-1.5">主修课程：{item.courses}</div>}
+                    {item.description && <div className="text-base mb-1.5">{item.description}</div>}
 
                     {/* Academic handling: For publications, use a hanging indent style */}
                     {item.bullets && item.bullets.length > 0 && (

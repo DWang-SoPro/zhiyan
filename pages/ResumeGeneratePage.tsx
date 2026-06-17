@@ -126,6 +126,141 @@ const FormField = ({
   </label>
 );
 
+const yearOptions = Array.from({ length: 41 }, (_, i) => {
+  const year = String(2030 - i);
+  return { value: year, label: year };
+});
+
+const monthOptions = Array.from({ length: 12 }, (_, i) => {
+  const month = String(i + 1).padStart(2, '0');
+  return { value: month, label: month };
+});
+
+const presentOption = { value: 'present', label: '至今' };
+
+const formatDateRange = (
+  startYear: string,
+  startMonth: string,
+  endYear: string,
+  endMonth: string,
+  isPresent: boolean,
+) => {
+  if (!startYear) return '';
+  const start = startMonth ? `${startYear}.${startMonth}` : startYear;
+  if (isPresent || !endYear) return `${start} - 至今`;
+  const end = endMonth ? `${endYear}.${endMonth}` : endYear;
+  return `${start} - ${end}`;
+};
+
+const parseDateRange = (dateRange: string = '') => {
+  const presentMatch = dateRange.match(/^(\d{4})(?:\.(\d{2}))?\s*-\s*至今$/);
+  if (presentMatch) {
+    return {
+      startYear: presentMatch[1],
+      startMonth: presentMatch[2] || '',
+      endYear: '',
+      endMonth: '',
+      isPresent: true,
+    };
+  }
+  const match = dateRange.match(/^(\d{4})(?:\.(\d{2}))?\s*-\s*(\d{4})(?:\.(\d{2}))?$/);
+  if (match) {
+    return {
+      startYear: match[1],
+      startMonth: match[2] || '',
+      endYear: match[3],
+      endMonth: match[4] || '',
+      isPresent: false,
+    };
+  }
+  return { startYear: '', startMonth: '', endYear: '', endMonth: '', isPresent: false };
+};
+
+const DateSelect = ({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) => (
+  <label className="block">
+    <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500">{label}</span>
+    <select
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      disabled={disabled}
+      className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-2 py-2 text-sm text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:ring-emerald-500/20 dark:disabled:bg-zinc-800/50 dark:disabled:text-zinc-500"
+    >
+      <option value="">{label}</option>
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  </label>
+);
+
+const DateRangeFields = ({
+  dateRange,
+  onChange,
+}: {
+  dateRange?: string;
+  onChange: (dateRange: string) => void;
+}) => {
+  const { startYear, startMonth, endYear, endMonth, isPresent } = parseDateRange(dateRange);
+
+  return (
+    <div className="sm:col-span-2">
+      <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">时间</span>
+      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <DateSelect
+          label="起始年份"
+          value={startYear}
+          options={yearOptions}
+          onChange={(value) => onChange(formatDateRange(value, startMonth, endYear, endMonth, isPresent))}
+        />
+        <DateSelect
+          label="起始月份"
+          value={startMonth}
+          options={monthOptions}
+          onChange={(value) => onChange(formatDateRange(startYear, value, endYear, endMonth, isPresent))}
+        />
+        <DateSelect
+          label="截止年份"
+          value={isPresent ? 'present' : endYear}
+          options={[presentOption, ...yearOptions]}
+          onChange={(value) => {
+            const nextPresent = value === 'present';
+            onChange(
+              formatDateRange(
+                startYear,
+                startMonth,
+                nextPresent ? '' : value,
+                nextPresent ? '' : endMonth,
+                nextPresent,
+              ),
+            );
+          }}
+        />
+        <DateSelect
+          label="截止月份"
+          value={endMonth}
+          options={monthOptions}
+          disabled={isPresent}
+          onChange={(value) => onChange(formatDateRange(startYear, startMonth, endYear, value, false))}
+        />
+      </div>
+    </div>
+  );
+};
+
 const ResumeGeneratePage: React.FC = () => {
   const { language } = useLanguage();
   const { data, setData } = useResumeData();
@@ -133,7 +268,6 @@ const ResumeGeneratePage: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const currentStep = STEPS[stepIndex];
   const selectedTemplate = data.meta.templateId || 'classic';
-  const education = getFirstItem(data, 'education', '教育经历');
   const skills = getFirstItem(data, 'skills', '技能专长');
 
   const previewData = useMemo(
@@ -197,97 +331,58 @@ const ResumeGeneratePage: React.FC = () => {
     }
 
     if (currentStep.id === 'education') {
+      const educationSection = getSection(data, 'education', '教育经历');
+
+      const renderEducationCard = (item: ResumeItem) => (
+        <div
+          key={item.id}
+          className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-black/30"
+        >
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">教育经历</span>
+            <button
+              type="button"
+              onClick={() => updateData((current) => removeItem(current, 'education', '教育经历', item.id))}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+            >
+              <Trash2 className="h-3 w-3" />
+              删除
+            </button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="学校" value={item.title || ''} onChange={(title) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, title })))} placeholder="例如：示例大学" />
+            <FormField label="专业 / 学历" value={item.subtitle || ''} onChange={(subtitle) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, subtitle })))} placeholder="例如：信息管理与信息系统 / 本科" />
+            <DateRangeFields
+              dateRange={item.dateRange}
+              onChange={(dateRange) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, dateRange })))}
+            />
+            <FormField label="地点" value={item.location || ''} onChange={(location) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, location })))} placeholder="可选" />
+            <FormField label="专业课程内容" value={item.courses || ''} onChange={(courses) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, courses })))} placeholder="例如：数据结构、算法、操作系统、数据库原理" multiline />
+            <FormField label="绩点成绩" value={item.gpa || ''} onChange={(gpa) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, gpa })))} placeholder="例如：3.8 / 4.0" />
+          </div>
+        </div>
+      );
+
       return (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="学校" value={education.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, title })))} placeholder="例如：示例大学" />
-          <FormField label="专业 / 学历" value={education.subtitle || ''} onChange={(subtitle) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, subtitle })))} placeholder="例如：信息管理与信息系统 / 本科" />
-          <FormField label="时间" value={education.dateRange || ''} onChange={(dateRange) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, dateRange })))} placeholder="例如：2022 - 2026" />
-          <FormField label="地点" value={education.location || ''} onChange={(location) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, location })))} placeholder="可选" />
-          <FormField label="专业课程内容" value={education.courses || ''} onChange={(courses) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, courses })))} placeholder="例如：数据结构、算法、操作系统、数据库原理" multiline />
-          <FormField label="绩点成绩" value={education.gpa || ''} onChange={(gpa) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, gpa })))} placeholder="例如：3.8 / 4.0" />
+        <div className="space-y-4">
+          {educationSection.items.length === 0 && (
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center dark:border-white/10 dark:bg-white/5">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">还没有教育经历，点击右上角按钮添加</p>
+            </div>
+          )}
+
+          {educationSection.items.map((item) => renderEducationCard(item))}
         </div>
       );
     }
 
     if (currentStep.id === 'experience') {
       const projectSection = getSection(data, 'projects', '项目经历');
-      const yearOptions = Array.from({ length: 41 }, (_, i) => {
-        const year = String(2030 - i);
-        return { value: year, label: year };
-      });
-      const monthOptions = Array.from({ length: 12 }, (_, i) => {
-        const month = String(i + 1).padStart(2, '0');
-        return { value: month, label: month };
-      });
-      const presentOption = { value: 'present', label: '至今' };
 
-      const formatDateRange = (
-        startYear: string,
-        startMonth: string,
-        endYear: string,
-        endMonth: string,
-        isPresent: boolean,
-      ) => {
-        const start = startYear && startMonth ? `${startYear}.${startMonth}` : '';
-        if (!start) return '';
-        if (isPresent) return `${start} - 至今`;
-        const end = endYear && endMonth ? `${endYear}.${endMonth}` : '';
-        return end ? `${start} - ${end}` : `${start} - 至今`;
-      };
-
-      const parseDateRange = (dateRange: string = '') => {
-        const presentMatch = dateRange.match(/^(\d{4})\.(\d{2})\s*-\s*至今$/);
-        if (presentMatch) {
-          return {
-            startYear: presentMatch[1],
-            startMonth: presentMatch[2],
-            endYear: '',
-            endMonth: '',
-            isPresent: true,
-          };
-        }
-        const match = dateRange.match(/^(\d{4})\.(\d{2})\s*-\s*(\d{4})\.(\d{2})$/);
-        if (match) {
-          return {
-            startYear: match[1],
-            startMonth: match[2],
-            endYear: match[3],
-            endMonth: match[4],
-            isPresent: false,
-          };
-        }
-        return { startYear: '', startMonth: '', endYear: '', endMonth: '', isPresent: false };
-      };
-
-      const renderDateSelect = (
-        label: string,
-        value: string,
-        options: Array<{ value: string; label: string }>,
-        onChange: (value: string) => void,
-      ) => (
-        <label className="block">
-          <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500">{label}</span>
-          <select
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-2 py-2 text-sm text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:ring-emerald-500/20"
-          >
-            <option value="">{label}</option>
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      );
-
-      const renderProjectCard = (item: ResumeItem) => {
-        const { startYear, startMonth, endYear, endMonth, isPresent } = parseDateRange(item.dateRange);
-        return (
-          <div
-            key={item.id}
-            className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-black/30"
+      const renderProjectCard = (item: ResumeItem) => (
+        <div
+          key={item.id}
+          className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-black/30"
           >
             <div className="mb-3 flex items-center justify-between">
               <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">项目经历</span>
@@ -317,54 +412,24 @@ const ResumeGeneratePage: React.FC = () => {
                 }
                 placeholder="例如：前端负责人"
               />
+              <DateRangeFields
+                dateRange={item.dateRange}
+                onChange={(dateRange) =>
+                  updateData((current) => updateItem(current, 'projects', '项目经历', item.id, (it) => ({ ...it, dateRange })))
+                }
+              />
               <div className="sm:col-span-2">
-                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">时间</span>
-                <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {renderDateSelect('起始年份', startYear, yearOptions, (value) =>
+                <FormField
+                  label="经历描述"
+                  value={item.description || ''}
+                  onChange={(description) =>
                     updateData((current) =>
-                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
-                        ...it,
-                        dateRange: formatDateRange(value, startMonth, endYear, endMonth, isPresent),
-                      }))
+                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({ ...it, description }))
                     )
-                  )}
-                  {renderDateSelect('起始月份', startMonth, monthOptions, (value) =>
-                    updateData((current) =>
-                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
-                        ...it,
-                        dateRange: formatDateRange(startYear, value, endYear, endMonth, isPresent),
-                      }))
-                    )
-                  )}
-                  {renderDateSelect(
-                    '截止年份',
-                    isPresent ? 'present' : endYear,
-                    [presentOption, ...yearOptions],
-                    (value) => {
-                      const nextPresent = value === 'present';
-                      updateData((current) =>
-                        updateItem(current, 'projects', '项目经历', item.id, (it) => ({
-                          ...it,
-                          dateRange: formatDateRange(
-                            startYear,
-                            startMonth,
-                            nextPresent ? '' : value,
-                            nextPresent ? '' : endMonth,
-                            nextPresent,
-                          ),
-                        }))
-                      );
-                    },
-                  )}
-                  {renderDateSelect('截止月份', endMonth, monthOptions, (value) =>
-                    updateData((current) =>
-                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
-                        ...it,
-                        dateRange: formatDateRange(startYear, startMonth, endYear, value, isPresent),
-                      }))
-                    )
-                  )}
-                </div>
+                  }
+                  placeholder="例如：独立负责前端开发，使用 React + TypeScript 完成全栈功能"
+                  multiline
+                />
               </div>
               <div className="sm:col-span-2">
                 <FormField
@@ -385,25 +450,10 @@ const ResumeGeneratePage: React.FC = () => {
             </div>
           </div>
         );
-      };
+      ;
 
       return (
-        <div className="space-y-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-lg font-bold text-zinc-900 dark:text-white">项目经历</h3>
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">填写项目经历</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => updateData((current) => addItem(current, 'projects', '项目经历'))}
-              className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              添加更多经历
-            </button>
-          </div>
-
+        <div className="space-y-4">
           {projectSection.items.length === 0 && (
             <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center dark:border-white/10 dark:bg-white/5">
               <p className="text-sm text-zinc-500 dark:text-zinc-400">还没有项目经历，点击右上角按钮添加</p>
@@ -479,12 +529,22 @@ const ResumeGeneratePage: React.FC = () => {
         </div>
 
         <div className="flex-1 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5 dark:border-white/10 dark:bg-white/5">
-          <div className="mb-5">
-            {currentStep.id !== 'experience' && (
-              <>
-                <h2 className="text-lg font-bold text-zinc-900 dark:text-white">{currentStep.title}</h2>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{currentStep.description}</p>
-              </>
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-white">{currentStep.title}</h2>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{currentStep.description}</p>
+            </div>
+            {(currentStep.id === 'experience' || currentStep.id === 'education') && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateData((current) => addItem(current, currentStep.id === 'experience' ? 'projects' : 'education', currentStep.title))
+                }
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                添加更多经历
+              </button>
             )}
           </div>
           {renderStep()}

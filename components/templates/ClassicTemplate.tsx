@@ -56,6 +56,7 @@ const ClassicTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSectio
                     </div>
                   )}
                   {item.courses && <div className="text-sm text-zinc-700 mb-1">主修课程：{item.courses}</div>}
+                  {item.description && <div className="text-sm text-zinc-700 mb-1">{item.description}</div>}
                   {item.bullets && item.bullets.length > 0 && (
                     <ul className="list-disc list-outside ml-5 text-sm space-y-1">
                       {item.bullets.map(bullet => (
