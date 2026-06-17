@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Download, FileText, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Download, FileText, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { TemplateSelector } from '../components/TemplateSelector';
 import { ResumePreview } from '../components/ResumePreview';
 import { useLanguage } from '../hooks/useLanguage';
@@ -14,7 +14,7 @@ const STEPS: Array<{ id: StepId; title: string; description: string }> = [
   { id: 'template', title: '选择模板', description: '确定简历视觉结构' },
   { id: 'personal', title: '基础信息', description: '填写姓名、联系方式与目标岗位' },
   { id: 'education', title: '教育经历', description: '补充学校、专业和时间' },
-  { id: 'experience', title: '经历项目', description: '填写工作经历或项目经历' },
+  { id: 'experience', title: '项目经历', description: '填写工作经历或项目经历' },
   { id: 'skills', title: '技能摘要', description: '整理技能与个人摘要' },
   { id: 'finish', title: '完成生成', description: '检查预览并导出' },
 ];
@@ -53,6 +53,44 @@ const updateFirstItem = (
 const getFirstItem = (data: ResumeData, type: ResumeSection['type'], title: string) => (
   findOrCreateSection(data, type, title).items[0] || emptyItem(`${type}-1`)
 );
+
+const getSection = (data: ResumeData, type: ResumeSection['type'], title: string): ResumeSection => (
+  data.sections.find((section) => section.type === type) || { id: type, type, title, items: [] }
+);
+
+const addItem = (data: ResumeData, type: ResumeSection['type'], title: string): ResumeData => {
+  const section = getSection(data, type, title);
+  const newId = `${type}-${Date.now()}`;
+  return upsertSection(data, {
+    ...section,
+    title,
+    items: [...section.items, emptyItem(newId)],
+  });
+};
+
+const removeItem = (data: ResumeData, type: ResumeSection['type'], title: string, itemId: string): ResumeData => {
+  const section = getSection(data, type, title);
+  return upsertSection(data, {
+    ...section,
+    title,
+    items: section.items.filter((item) => item.id !== itemId),
+  });
+};
+
+const updateItem = (
+  data: ResumeData,
+  type: ResumeSection['type'],
+  title: string,
+  itemId: string,
+  updater: (item: ResumeItem) => ResumeItem,
+): ResumeData => {
+  const section = getSection(data, type, title);
+  return upsertSection(data, {
+    ...section,
+    title,
+    items: section.items.map((item) => (item.id === itemId ? updater(item) : item)),
+  });
+};
 
 const FormField = ({
   label,
@@ -96,8 +134,6 @@ const ResumeGeneratePage: React.FC = () => {
   const currentStep = STEPS[stepIndex];
   const selectedTemplate = data.meta.templateId || 'classic';
   const education = getFirstItem(data, 'education', '教育经历');
-  const experience = getFirstItem(data, 'experience', '工作经历');
-  const project = getFirstItem(data, 'projects', '项目经历');
   const skills = getFirstItem(data, 'skills', '技能专长');
 
   const previewData = useMemo(
@@ -174,21 +210,120 @@ const ResumeGeneratePage: React.FC = () => {
     }
 
     if (currentStep.id === 'experience') {
-      return (
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="工作 / 实习职位" value={experience.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'experience', '工作经历', (item) => ({ ...item, title })))} placeholder="例如：产品运营实习生" />
-            <FormField label="公司 / 组织" value={experience.subtitle || ''} onChange={(subtitle) => updateData((current) => updateFirstItem(current, 'experience', '工作经历', (item) => ({ ...item, subtitle })))} placeholder="例如：某科技公司" />
-            <FormField label="时间" value={experience.dateRange || ''} onChange={(dateRange) => updateData((current) => updateFirstItem(current, 'experience', '工作经历', (item) => ({ ...item, dateRange })))} placeholder="例如：2025.06 - 2025.09" />
-            <FormField label="经历描述" value={experience.bullets[0]?.raw || ''} onChange={(raw) => updateData((current) => updateFirstItem(current, 'experience', '工作经历', (item) => ({ ...item, bullets: [{ id: item.bullets[0]?.id || 'experience-bullet-1', raw }] })))} placeholder="写真实职责、行动和结果" multiline />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="项目名称" value={project.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'projects', '项目经历', (item) => ({ ...item, title })))} placeholder="例如：校园二手交易平台" />
-            <FormField label="项目角色" value={project.subtitle || ''} onChange={(subtitle) => updateData((current) => updateFirstItem(current, 'projects', '项目经历', (item) => ({ ...item, subtitle })))} placeholder="例如：前端负责人" />
-            <div className="sm:col-span-2">
-              <FormField label="项目描述" value={project.bullets[0]?.raw || ''} onChange={(raw) => updateData((current) => updateFirstItem(current, 'projects', '项目经历', (item) => ({ ...item, bullets: [{ id: item.bullets[0]?.id || 'project-bullet-1', raw }] })))} placeholder="写真实项目内容，不需要编造指标" multiline />
+      const experienceSection = getSection(data, 'experience', '工作经历');
+      const projectSection = getSection(data, 'projects', '项目经历');
+
+      const renderItemCard = (item: ResumeItem, type: 'experience' | 'projects', sectionTitle: string) => {
+        const isExperience = type === 'experience';
+        return (
+          <div
+            key={item.id}
+            className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-black/30"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{sectionTitle}</span>
+              <button
+                type="button"
+                onClick={() => updateData((current) => removeItem(current, type, sectionTitle, item.id))}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+              >
+                <Trash2 className="h-3 w-3" />
+                删除
+              </button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                label={isExperience ? '工作 / 实习职位' : '项目名称'}
+                value={item.title || ''}
+                onChange={(title) =>
+                  updateData((current) => updateItem(current, type, sectionTitle, item.id, (it) => ({ ...it, title }))
+                  )
+                }
+                placeholder={isExperience ? '例如：产品运营实习生' : '例如：校园二手交易平台'}
+              />
+              <FormField
+                label={isExperience ? '公司 / 组织' : '项目角色'}
+                value={item.subtitle || ''}
+                onChange={(subtitle) =>
+                  updateData((current) => updateItem(current, type, sectionTitle, item.id, (it) => ({ ...it, subtitle }))
+                  )
+                }
+                placeholder={isExperience ? '例如：某科技公司' : '例如：前端负责人'}
+              />
+              <FormField
+                label="时间"
+                value={item.dateRange || ''}
+                onChange={(dateRange) =>
+                  updateData((current) => updateItem(current, type, sectionTitle, item.id, (it) => ({ ...it, dateRange }))
+                  )
+                }
+                placeholder="例如：2025.06 - 2025.09"
+              />
+              <FormField
+                label="地点"
+                value={item.location || ''}
+                onChange={(location) =>
+                  updateData((current) => updateItem(current, type, sectionTitle, item.id, (it) => ({ ...it, location }))
+                  )
+                }
+                placeholder="可选"
+              />
+              <div className="sm:col-span-2">
+                <FormField
+                  label={isExperience ? '经历描述' : '项目描述'}
+                  value={item.bullets[0]?.raw || ''}
+                  onChange={(raw) =>
+                    updateData((current) =
+                      updateItem(current, type, sectionTitle, item.id, (it) => ({
+                        ...it,
+                        bullets: [{ id: `${item.id}-bullet-1`, raw }],
+                      }))
+                    )
+                  }
+                  placeholder={isExperience ? '写真实职责、行动和结果' : '写真实项目内容，不需要编造指标'}
+                  multiline
+                />
+              </div>
             </div>
           </div>
+        );
+      };
+
+      return (
+        <div className="space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white">项目经历</h3>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">填写工作经历或项目经历</p>
+            </div>
+            <div className="flex flex-shrink-0 gap-2">
+              <button
+                type="button"
+                onClick={() => updateData((current) => addItem(current, 'experience', '工作经历'))}
+                className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100 dark:hover:bg-white/10"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                工作经历
+              </button>
+              <button
+                type="button"
+                onClick={() => updateData((current) => addItem(current, 'projects', '项目经历'))}
+                className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                项目经历
+              </button>
+            </div>
+          </div>
+
+          {experienceSection.items.length === 0 && projectSection.items.length === 0 && (
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center dark:border-white/10 dark:bg-white/5">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">还没有经历，点击右上角按钮添加</p>
+            </div>
+          )}
+
+          {experienceSection.items.map((item) => renderItemCard(item, 'experience', '工作经历'))}
+          {projectSection.items.map((item) => renderItemCard(item, 'projects', '项目经历'))}
         </div>
       );
     }
