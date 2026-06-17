@@ -58,12 +58,15 @@ const AcademicTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSecti
                       </div>
                     )}
                     
-                    {!isPub && (item.subtitle || item.location) && (
+                    {!isPub && (item.subtitle || item.location || item.gpa) && (
                       <div className="flex justify-between items-baseline text-base italic mb-1.5">
                         {item.subtitle && <span>{item.subtitle}</span>}
                         {item.location && <span>{item.location}</span>}
+                        {item.gpa && <span>GPA: {item.gpa}</span>}
                       </div>
                     )}
+
+                    {item.courses && <div className="text-base italic mb-1.5">主修课程：{item.courses}</div>}
 
                     {/* Academic handling: For publications, use a hanging indent style */}
                     {item.bullets && item.bullets.length > 0 && (

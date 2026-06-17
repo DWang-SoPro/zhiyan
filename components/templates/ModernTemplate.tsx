@@ -66,8 +66,10 @@ const ModernTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSection
                       <div className="text-right">
                         {item.dateRange && <div className="text-sm font-semibold" style={{ color: primaryColor }}>{item.dateRange}</div>}
                         {item.location && <div className="text-xs text-gray-500 mt-0.5">{item.location}</div>}
+                        {item.gpa && <div className="text-xs text-gray-500 mt-0.5">GPA: {item.gpa}</div>}
                       </div>
                     </div>
+                    {item.courses && <div className="text-sm text-gray-600 mt-1">主修课程：{item.courses}</div>}
                     {item.bullets && item.bullets.length > 0 && (
                       <ul className="list-none ml-0 text-sm space-y-1.5 mt-2">
                         {item.bullets.map(bullet => (

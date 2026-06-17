@@ -167,6 +167,8 @@ const ResumeGeneratePage: React.FC = () => {
           <FormField label="专业 / 学历" value={education.subtitle || ''} onChange={(subtitle) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, subtitle })))} placeholder="例如：信息管理与信息系统 / 本科" />
           <FormField label="时间" value={education.dateRange || ''} onChange={(dateRange) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, dateRange })))} placeholder="例如：2022 - 2026" />
           <FormField label="地点" value={education.location || ''} onChange={(location) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, location })))} placeholder="可选" />
+          <FormField label="专业课程内容" value={education.courses || ''} onChange={(courses) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, courses })))} placeholder="例如：数据结构、算法、操作系统、数据库原理" multiline />
+          <FormField label="绩点成绩" value={education.gpa || ''} onChange={(gpa) => updateData((current) => updateFirstItem(current, 'education', '教育经历', (item) => ({ ...item, gpa })))} placeholder="例如：3.8 / 4.0" />
         </div>
       );
     }

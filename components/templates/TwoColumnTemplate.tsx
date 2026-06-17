@@ -71,12 +71,14 @@ const TwoColumnTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSect
                     <h3 className="text-base font-bold text-gray-900">{item.title}</h3>
                     {item.dateRange && <span className="text-sm font-semibold text-gray-500 whitespace-nowrap ml-2">{item.dateRange}</span>}
                   </div>
-                  {(item.subtitle || item.location) && (
+                  {(item.subtitle || item.location || item.gpa) && (
                     <div className="flex justify-between items-baseline text-sm font-medium text-gray-700 mt-0.5">
                       {item.subtitle && <span>{item.subtitle}</span>}
                       {item.location && <span className="text-gray-400 italic">{item.location}</span>}
+                      {item.gpa && <span className="text-gray-500">GPA: {item.gpa}</span>}
                     </div>
                   )}
+                  {item.courses && <div className="text-sm text-gray-600 mt-1">主修课程：{item.courses}</div>}
                   {item.bullets && item.bullets.length > 0 && (
                     <ul className="list-disc list-outside ml-4 text-sm space-y-1.5 mt-2">
                       {item.bullets.map(bullet => (

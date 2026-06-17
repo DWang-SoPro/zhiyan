@@ -36,6 +36,8 @@ export interface ResumeItem {
   subtitle?: string;
   dateRange?: string;
   location?: string;
+  gpa?: string;
+  courses?: string;
   bullets: ResumeBullet[];
 }
 

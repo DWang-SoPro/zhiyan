@@ -48,12 +48,14 @@ const ClassicTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSectio
                     <h3 className="text-base font-bold">{item.title}</h3>
                     {item.dateRange && <span className="text-sm font-semibold">{item.dateRange}</span>}
                   </div>
-                  {(item.subtitle || item.location) && (
+                  {(item.subtitle || item.location || item.gpa) && (
                     <div className="flex justify-between items-baseline mb-1 text-sm italic">
                       {item.subtitle && <span>{item.subtitle}</span>}
                       {item.location && <span>{item.location}</span>}
+                      {item.gpa && <span>GPA: {item.gpa}</span>}
                     </div>
                   )}
+                  {item.courses && <div className="text-sm text-zinc-700 mb-1">主修课程：{item.courses}</div>}
                   {item.bullets && item.bullets.length > 0 && (
                     <ul className="list-disc list-outside ml-5 text-sm space-y-1">
                       {item.bullets.map(bullet => (
