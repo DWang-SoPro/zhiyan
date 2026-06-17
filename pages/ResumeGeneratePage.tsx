@@ -211,35 +211,58 @@ const ResumeGeneratePage: React.FC = () => {
 
     if (currentStep.id === 'experience') {
       const projectSection = getSection(data, 'projects', '项目经历');
-      const years = Array.from({ length: 41 }, (_, i) => String(2030 - i));
-      const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+      const yearOptions = Array.from({ length: 41 }, (_, i) => {
+        const year = String(2030 - i);
+        return { value: year, label: year };
+      });
+      const monthOptions = Array.from({ length: 12 }, (_, i) => {
+        const month = String(i + 1).padStart(2, '0');
+        return { value: month, label: month };
+      });
+      const presentOption = { value: 'present', label: '至今' };
 
-      const formatDateRange = (startYear: string, startMonth: string, endYear: string, endMonth: string) => {
+      const formatDateRange = (
+        startYear: string,
+        startMonth: string,
+        endYear: string,
+        endMonth: string,
+        isPresent: boolean,
+      ) => {
         const start = startYear && startMonth ? `${startYear}.${startMonth}` : '';
-        const end = endYear && endMonth ? `${endYear}.${endMonth}` : '';
         if (!start) return '';
-        if (!end) return `${start} - 至今`;
-        return `${start} - ${end}`;
+        if (isPresent) return `${start} - 至今`;
+        const end = endYear && endMonth ? `${endYear}.${endMonth}` : '';
+        return end ? `${start} - ${end}` : `${start} - 至今`;
       };
 
       const parseDateRange = (dateRange: string = '') => {
-        const match = dateRange.match(/^(\d{4})\.(\d{2})\s*-\s*(至今|(\d{4})\.(\d{2}))$/);
-        if (!match) return { startYear: '', startMonth: '', endYear: '', endMonth: '' };
-        if (match[3] === '至今') {
-          return { startYear: match[1], startMonth: match[2], endYear: '', endMonth: '' };
+        const presentMatch = dateRange.match(/^(\d{4})\.(\d{2})\s*-\s*至今$/);
+        if (presentMatch) {
+          return {
+            startYear: presentMatch[1],
+            startMonth: presentMatch[2],
+            endYear: '',
+            endMonth: '',
+            isPresent: true,
+          };
         }
-        return {
-          startYear: match[1],
-          startMonth: match[2],
-          endYear: match[4],
-          endMonth: match[5],
-        };
+        const match = dateRange.match(/^(\d{4})\.(\d{2})\s*-\s*(\d{4})\.(\d{2})$/);
+        if (match) {
+          return {
+            startYear: match[1],
+            startMonth: match[2],
+            endYear: match[3],
+            endMonth: match[4],
+            isPresent: false,
+          };
+        }
+        return { startYear: '', startMonth: '', endYear: '', endMonth: '', isPresent: false };
       };
 
       const renderDateSelect = (
         label: string,
         value: string,
-        options: string[],
+        options: Array<{ value: string; label: string }>,
         onChange: (value: string) => void,
       ) => (
         <label className="block">
@@ -251,8 +274,8 @@ const ResumeGeneratePage: React.FC = () => {
           >
             <option value="">{label}</option>
             {options.map((option) => (
-              <option key={option} value={option}>
-                {option}
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </select>
@@ -260,7 +283,7 @@ const ResumeGeneratePage: React.FC = () => {
       );
 
       const renderProjectCard = (item: ResumeItem) => {
-        const { startYear, startMonth, endYear, endMonth } = parseDateRange(item.dateRange);
+        const { startYear, startMonth, endYear, endMonth, isPresent } = parseDateRange(item.dateRange);
         return (
           <div
             key={item.id}
@@ -297,35 +320,47 @@ const ResumeGeneratePage: React.FC = () => {
               <div className="sm:col-span-2">
                 <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">时间</span>
                 <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {renderDateSelect('起始年份', startYear, years, (value) =>
+                  {renderDateSelect('起始年份', startYear, yearOptions, (value) =>
                     updateData((current) =>
                       updateItem(current, 'projects', '项目经历', item.id, (it) => ({
                         ...it,
-                        dateRange: formatDateRange(value, startMonth, endYear, endMonth),
+                        dateRange: formatDateRange(value, startMonth, endYear, endMonth, isPresent),
                       }))
                     )
                   )}
-                  {renderDateSelect('起始月份', startMonth, months, (value) =>
+                  {renderDateSelect('起始月份', startMonth, monthOptions, (value) =>
                     updateData((current) =>
                       updateItem(current, 'projects', '项目经历', item.id, (it) => ({
                         ...it,
-                        dateRange: formatDateRange(startYear, value, endYear, endMonth),
+                        dateRange: formatDateRange(startYear, value, endYear, endMonth, isPresent),
                       }))
                     )
                   )}
-                  {renderDateSelect('截止年份', endYear, ['至今', ...years], (value) =>
-                    updateData((current) =>
-                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
-                        ...it,
-                        dateRange: formatDateRange(startYear, startMonth, value === '至今' ? '' : value, endMonth),
-                      }))
-                    )
+                  {renderDateSelect(
+                    '截止年份',
+                    isPresent ? 'present' : endYear,
+                    [presentOption, ...yearOptions],
+                    (value) => {
+                      const nextPresent = value === 'present';
+                      updateData((current) =>
+                        updateItem(current, 'projects', '项目经历', item.id, (it) => ({
+                          ...it,
+                          dateRange: formatDateRange(
+                            startYear,
+                            startMonth,
+                            nextPresent ? '' : value,
+                            nextPresent ? '' : endMonth,
+                            nextPresent,
+                          ),
+                        }))
+                      );
+                    },
                   )}
-                  {renderDateSelect('截止月份', endMonth, months, (value) =>
+                  {renderDateSelect('截止月份', endMonth, monthOptions, (value) =>
                     updateData((current) =>
                       updateItem(current, 'projects', '项目经历', item.id, (it) => ({
                         ...it,
-                        dateRange: formatDateRange(startYear, startMonth, endYear, value),
+                        dateRange: formatDateRange(startYear, startMonth, endYear, value, isPresent),
                       }))
                     )
                   )}
@@ -445,8 +480,12 @@ const ResumeGeneratePage: React.FC = () => {
 
         <div className="flex-1 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5 dark:border-white/10 dark:bg-white/5">
           <div className="mb-5">
-            <h2 className="text-lg font-bold text-zinc-900 dark:text-white">{currentStep.title}</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{currentStep.description}</p>
+            {currentStep.id !== 'experience' && (
+              <>
+                <h2 className="text-lg font-bold text-zinc-900 dark:text-white">{currentStep.title}</h2>
+                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{currentStep.description}</p>
+              </>
+            )}
           </div>
           {renderStep()}
         </div>
