@@ -210,21 +210,67 @@ const ResumeGeneratePage: React.FC = () => {
     }
 
     if (currentStep.id === 'experience') {
-      const experienceSection = getSection(data, 'experience', '工作经历');
       const projectSection = getSection(data, 'projects', '项目经历');
+      const years = Array.from({ length: 41 }, (_, i) => String(2030 - i));
+      const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
 
-      const renderItemCard = (item: ResumeItem, type: 'experience' | 'projects', sectionTitle: string) => {
-        const isExperience = type === 'experience';
+      const formatDateRange = (startYear: string, startMonth: string, endYear: string, endMonth: string) => {
+        const start = startYear && startMonth ? `${startYear}.${startMonth}` : '';
+        const end = endYear && endMonth ? `${endYear}.${endMonth}` : '';
+        if (!start) return '';
+        if (!end) return `${start} - 至今`;
+        return `${start} - ${end}`;
+      };
+
+      const parseDateRange = (dateRange: string = '') => {
+        const match = dateRange.match(/^(\d{4})\.(\d{2})\s*-\s*(至今|(\d{4})\.(\d{2}))$/);
+        if (!match) return { startYear: '', startMonth: '', endYear: '', endMonth: '' };
+        if (match[3] === '至今') {
+          return { startYear: match[1], startMonth: match[2], endYear: '', endMonth: '' };
+        }
+        return {
+          startYear: match[1],
+          startMonth: match[2],
+          endYear: match[4],
+          endMonth: match[5],
+        };
+      };
+
+      const renderDateSelect = (
+        label: string,
+        value: string,
+        options: string[],
+        onChange: (value: string) => void,
+      ) => (
+        <label className="block">
+          <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500">{label}</span>
+          <select
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-2 py-2 text-sm text-zinc-900 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:ring-emerald-500/20"
+          >
+            <option value="">{label}</option>
+            {options.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+      );
+
+      const renderProjectCard = (item: ResumeItem) => {
+        const { startYear, startMonth, endYear, endMonth } = parseDateRange(item.dateRange);
         return (
           <div
             key={item.id}
             className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-black/30"
           >
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{sectionTitle}</span>
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">项目经历</span>
               <button
                 type="button"
-                onClick={() => updateData((current) => removeItem(current, type, sectionTitle, item.id))}
+                onClick={() => updateData((current) => removeItem(current, 'projects', '项目经历', item.id))}
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
               >
                 <Trash2 className="h-3 w-3" />
@@ -233,54 +279,71 @@ const ResumeGeneratePage: React.FC = () => {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
-                label={isExperience ? '工作 / 实习职位' : '项目名称'}
+                label="项目名称"
                 value={item.title || ''}
                 onChange={(title) =>
-                  updateData((current) => updateItem(current, type, sectionTitle, item.id, (it) => ({ ...it, title }))
-                  )
+                  updateData((current) => updateItem(current, 'projects', '项目经历', item.id, (it) => ({ ...it, title })))
                 }
-                placeholder={isExperience ? '例如：产品运营实习生' : '例如：校园二手交易平台'}
+                placeholder="例如：校园二手交易平台"
               />
               <FormField
-                label={isExperience ? '公司 / 组织' : '项目角色'}
+                label="项目角色"
                 value={item.subtitle || ''}
                 onChange={(subtitle) =>
-                  updateData((current) => updateItem(current, type, sectionTitle, item.id, (it) => ({ ...it, subtitle }))
-                  )
+                  updateData((current) => updateItem(current, 'projects', '项目经历', item.id, (it) => ({ ...it, subtitle })))
                 }
-                placeholder={isExperience ? '例如：某科技公司' : '例如：前端负责人'}
-              />
-              <FormField
-                label="时间"
-                value={item.dateRange || ''}
-                onChange={(dateRange) =>
-                  updateData((current) => updateItem(current, type, sectionTitle, item.id, (it) => ({ ...it, dateRange }))
-                  )
-                }
-                placeholder="例如：2025.06 - 2025.09"
-              />
-              <FormField
-                label="地点"
-                value={item.location || ''}
-                onChange={(location) =>
-                  updateData((current) => updateItem(current, type, sectionTitle, item.id, (it) => ({ ...it, location }))
-                  )
-                }
-                placeholder="可选"
+                placeholder="例如：前端负责人"
               />
               <div className="sm:col-span-2">
+                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">时间</span>
+                <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {renderDateSelect('起始年份', startYear, years, (value) =>
+                    updateData((current) =>
+                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
+                        ...it,
+                        dateRange: formatDateRange(value, startMonth, endYear, endMonth),
+                      }))
+                    )
+                  )}
+                  {renderDateSelect('起始月份', startMonth, months, (value) =>
+                    updateData((current) =>
+                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
+                        ...it,
+                        dateRange: formatDateRange(startYear, value, endYear, endMonth),
+                      }))
+                    )
+                  )}
+                  {renderDateSelect('截止年份', endYear, ['至今', ...years], (value) =>
+                    updateData((current) =>
+                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
+                        ...it,
+                        dateRange: formatDateRange(startYear, startMonth, value === '至今' ? '' : value, endMonth),
+                      }))
+                    )
+                  )}
+                  {renderDateSelect('截止月份', endMonth, months, (value) =>
+                    updateData((current) =>
+                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
+                        ...it,
+                        dateRange: formatDateRange(startYear, startMonth, endYear, value),
+                      }))
+                    )
+                  )}
+                </div>
+              </div>
+              <div className="sm:col-span-2">
                 <FormField
-                  label={isExperience ? '经历描述' : '项目描述'}
+                  label="项目描述"
                   value={item.bullets[0]?.raw || ''}
                   onChange={(raw) =>
-                    updateData((current) =
-                      updateItem(current, type, sectionTitle, item.id, (it) => ({
+                    updateData((current) =>
+                      updateItem(current, 'projects', '项目经历', item.id, (it) => ({
                         ...it,
                         bullets: [{ id: `${item.id}-bullet-1`, raw }],
                       }))
                     )
                   }
-                  placeholder={isExperience ? '写真实职责、行动和结果' : '写真实项目内容，不需要编造指标'}
+                  placeholder="写真实项目内容，不需要编造指标"
                   multiline
                 />
               </div>
@@ -294,36 +357,25 @@ const ResumeGeneratePage: React.FC = () => {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-lg font-bold text-zinc-900 dark:text-white">项目经历</h3>
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">填写工作经历或项目经历</p>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">填写项目经历</p>
             </div>
-            <div className="flex flex-shrink-0 gap-2">
-              <button
-                type="button"
-                onClick={() => updateData((current) => addItem(current, 'experience', '工作经历'))}
-                className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100 dark:hover:bg-white/10"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                工作经历
-              </button>
-              <button
-                type="button"
-                onClick={() => updateData((current) => addItem(current, 'projects', '项目经历'))}
-                className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                项目经历
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => updateData((current) => addItem(current, 'projects', '项目经历'))}
+              className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              添加更多经历
+            </button>
           </div>
 
-          {experienceSection.items.length === 0 && projectSection.items.length === 0 && (
+          {projectSection.items.length === 0 && (
             <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center dark:border-white/10 dark:bg-white/5">
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">还没有经历，点击右上角按钮添加</p>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">还没有项目经历，点击右上角按钮添加</p>
             </div>
           )}
 
-          {experienceSection.items.map((item) => renderItemCard(item, 'experience', '工作经历'))}
-          {projectSection.items.map((item) => renderItemCard(item, 'projects', '项目经历'))}
+          {projectSection.items.map((item) => renderProjectCard(item))}
         </div>
       );
     }
