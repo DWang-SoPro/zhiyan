@@ -18,6 +18,7 @@ import { ModificationLog } from '../components/ModificationLog';
 import { OptimizationSuggestionCard } from '../components/OptimizationSuggestionCard';
 import { ScoreReport } from '../components/ScoreReport';
 import { ResumePreview } from '../components/ResumePreview';
+import { OriginalPDFPreview } from '../components/OriginalPDFPreview';
 import { ModeToggle } from '../components/ModeToggle';
 import { FileUpload } from '../components/shared/FileUpload';
 import { exportResume } from '../services/exportService';
@@ -453,11 +454,19 @@ const ResumeOptimizePage: React.FC = () => {
 
           {/* Preview */}
           <div className="h-full bg-white dark:bg-[#18181b] overflow-hidden">
-            {resumeData ? (
-              <ResumePreview
-                data={resumeData}
-                templateId={resumeData.meta.templateId}
-              />
+            {uploadedFile ? (
+              uploadedFile.type === 'application/pdf' ? (
+                <OriginalPDFPreview file={uploadedFile} />
+              ) : resumeData ? (
+                <ResumePreview
+                  data={resumeData}
+                  templateId={resumeData.meta.templateId}
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                  正在解析文档预览...
+                </div>
+              )
             ) : (
               <div className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 请先上传简历，右侧将显示你的真实简历内容。

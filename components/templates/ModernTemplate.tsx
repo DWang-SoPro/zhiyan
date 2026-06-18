@@ -33,7 +33,7 @@ const ModernTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSection
         {/* Summary */}
         {summary && (
           <section className={`mb-6 transition-colors duration-300 ${highlightSection === 'summary' ? 'bg-yellow-100' : ''}`}>
-            <p className="text-sm leading-relaxed text-gray-700">{summary}</p>
+            <p className="text-sm leading-relaxed text-black">{summary}</p>
           </section>
         )}
 
@@ -58,23 +58,25 @@ const ModernTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSection
               <div className="flex flex-col gap-5">
                 {section.items?.map(item => (
                   <div key={item.id} className="flex flex-col">
-                    <div className="flex justify-between items-start mb-1">
-                      <div>
-                        <h3 className="text-base font-bold text-gray-900">{item.title}</h3>
-                        {item.subtitle && <div className="text-sm font-medium text-gray-700 mt-0.5">{item.subtitle}</div>}
+                    {item.title && (
+                      <div className="flex justify-between items-start mb-1">
+                        <div>
+                          <h3 className="text-base font-bold text-gray-900">{item.title}</h3>
+                          {item.subtitle && <div className="text-sm font-semibold text-black mt-0.5">{item.subtitle}</div>}
+                        </div>
+                        <div className="text-right">
+                          {item.dateRange && <div className="text-sm font-semibold" style={{ color: primaryColor }}>{item.dateRange}</div>}
+                          {item.location && <div className="text-xs text-black mt-0.5">{item.location}</div>}
+                          {item.gpa && <div className="text-xs text-black mt-0.5">GPA: {item.gpa}</div>}
+                        </div>
                       </div>
-                      <div className="text-right">
-                        {item.dateRange && <div className="text-sm font-semibold" style={{ color: primaryColor }}>{item.dateRange}</div>}
-                        {item.location && <div className="text-xs text-gray-500 mt-0.5">{item.location}</div>}
-                        {item.gpa && <div className="text-xs text-gray-500 mt-0.5">GPA: {item.gpa}</div>}
-                      </div>
-                    </div>
-                    {item.courses && <div className="text-sm text-gray-600 mt-1">主修课程：{item.courses}</div>}
-                    {item.description && <div className="text-sm text-gray-600 mt-1">{item.description}</div>}
+                    )}
+                    {item.courses && <div className="text-sm text-black mt-1">主修课程：{item.courses}</div>}
+                    {item.description && <div className="text-sm text-black mt-1">{item.description}</div>}
                     {item.bullets && item.bullets.length > 0 && (
                       <ul className="list-none ml-0 text-sm space-y-1.5 mt-2">
                         {item.bullets.map(bullet => (
-                          <li key={bullet.id} className="text-gray-600 flex items-start">
+                          <li key={bullet.id} className="text-black flex items-start">
                             <span className="mr-2 mt-1.5 h-1.5 w-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: primaryColor }}></span>
                             <span className="leading-relaxed">{bullet.rewritten || bullet.raw}</span>
                           </li>

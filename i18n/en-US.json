@@ -83,6 +83,9 @@
       "clickOrDrag": "Click or drag file to upload",
       "supports": "Supports",
       "upTo": "Up to",
+      "fileHint": "Supports {accept} up to {size}MB",
+      "anyFile": "Any file type",
+      "fileTooLarge": "File size exceeds the limit of {size}MB",
       "uploading": "Uploading...",
       "analyzing": "AI is analyzing your resume..."
     },

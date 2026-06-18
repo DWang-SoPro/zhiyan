@@ -83,6 +83,9 @@
       "clickOrDrag": "点击或拖放文件上传",
       "supports": "支持",
       "upTo": "最大",
+      "fileHint": "支持 {accept}，最大 {size}MB",
+      "anyFile": "任意文件类型",
+      "fileTooLarge": "文件大小超过 {size}MB 限制",
       "uploading": "上传中...",
       "analyzing": "AI 正在分析简历..."
     },

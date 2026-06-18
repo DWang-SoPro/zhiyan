@@ -111,12 +111,21 @@ export const convertParsedResumeToResumeData = (
           if (typeof item === 'string') {
             const text = cleanText(item);
             if (!text) return null;
+
+            // 技能类直接作为标题标签展示，避免重复
+            if (inferred.type === 'skills') {
+              return {
+                id: makeId(`${inferred.type}-item`, itemIndex),
+                title: text,
+                bullets: [],
+              };
+            }
+
+            // 其他类型将整行作为单条 bullet，避免 title + bullet 重复显示
             return {
               id: makeId(`${inferred.type}-item`, itemIndex),
-              title: inferred.type === 'skills' ? text : text.slice(0, 42),
-              bullets: inferred.type === 'skills'
-                ? []
-                : [{ id: makeId(`${inferred.type}-bullet-${itemIndex}`, 0), raw: text }],
+              title: '',
+              bullets: [{ id: makeId(`${inferred.type}-bullet-${itemIndex}`, 0), raw: text }],
             };
           }
 

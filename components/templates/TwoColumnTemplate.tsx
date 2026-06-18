@@ -56,7 +56,7 @@ const TwoColumnTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSect
         {summary && (
           <section className={`mb-6 transition-colors duration-300 ${highlightSection === 'summary' ? 'bg-yellow-100' : ''}`}>
             <h2 className="text-lg font-bold uppercase tracking-wider mb-3 pb-1 border-b-2 border-gray-200 text-gray-800">Profile</h2>
-            <p className="text-sm leading-relaxed text-gray-600">{summary}</p>
+            <p className="text-sm leading-relaxed text-black">{summary}</p>
           </section>
         )}
 
@@ -67,23 +67,25 @@ const TwoColumnTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSect
             <div className="flex flex-col gap-5">
               {section.items?.map(item => (
                 <div key={item.id} className="flex flex-col">
-                  <div className="flex justify-between items-start">
-                    <h3 className="text-base font-bold text-gray-900">{item.title}</h3>
-                    {item.dateRange && <span className="text-sm font-semibold text-gray-500 whitespace-nowrap ml-2">{item.dateRange}</span>}
-                  </div>
-                  {(item.subtitle || item.location || item.gpa) && (
-                    <div className="flex justify-between items-baseline text-sm font-medium text-gray-700 mt-0.5">
-                      {item.subtitle && <span>{item.subtitle}</span>}
-                      {item.location && <span className="text-gray-400 italic">{item.location}</span>}
-                      {item.gpa && <span className="text-gray-500">GPA: {item.gpa}</span>}
+                  {item.title && (
+                    <div className="flex justify-between items-start">
+                      <h3 className="text-base font-bold text-gray-900">{item.title}</h3>
+                      {item.dateRange && <span className="text-sm font-semibold text-black whitespace-nowrap ml-2">{item.dateRange}</span>}
                     </div>
                   )}
-                  {item.courses && <div className="text-sm text-gray-600 mt-1">主修课程：{item.courses}</div>}
-                  {item.description && <div className="text-sm text-gray-600 mt-1">{item.description}</div>}
+                  {(item.subtitle || item.location || item.gpa) && (
+                    <div className="flex justify-between items-baseline text-sm font-semibold text-black mt-0.5">
+                      {item.subtitle && <span>{item.subtitle}</span>}
+                      {item.location && <span className="text-black italic">{item.location}</span>}
+                      {item.gpa && <span className="text-black">GPA: {item.gpa}</span>}
+                    </div>
+                  )}
+                  {item.courses && <div className="text-sm text-black mt-1">主修课程：{item.courses}</div>}
+                  {item.description && <div className="text-sm text-black mt-1">{item.description}</div>}
                   {item.bullets && item.bullets.length > 0 && (
                     <ul className="list-disc list-outside ml-4 text-sm space-y-1.5 mt-2">
                       {item.bullets.map(bullet => (
-                        <li key={bullet.id} className="text-gray-600 leading-snug">{bullet.rewritten || bullet.raw}</li>
+                        <li key={bullet.id} className="text-black leading-snug">{bullet.rewritten || bullet.raw}</li>
                       ))}
                     </ul>
                   )}

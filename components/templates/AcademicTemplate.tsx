@@ -51,13 +51,13 @@ const AcademicTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSecti
                 const isPub = isPublication(section.title, section.type);
                 return (
                   <div key={item.id} className="flex flex-col">
-                    {!isPub && (
+                    {!isPub && item.title && (
                       <div className="flex justify-between items-baseline mb-0.5">
                         <h3 className="text-lg font-bold">{item.title}</h3>
                         {item.dateRange && <span className="text-base whitespace-nowrap ml-4">{item.dateRange}</span>}
                       </div>
                     )}
-                    
+
                     {!isPub && (item.subtitle || item.location || item.gpa) && (
                       <div className="flex justify-between items-baseline text-base italic mb-1.5">
                         {item.subtitle && <span>{item.subtitle}</span>}
@@ -74,7 +74,7 @@ const AcademicTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSecti
                       <ul className={`${isPub ? 'list-none pl-6 -indent-6' : 'list-disc list-outside ml-6'} text-base space-y-1.5`}>
                         {item.bullets.map(bullet => (
                           <li key={bullet.id}>
-                            {isPub && <span className="font-bold mr-2">{item.dateRange || item.title}</span>}
+                            {isPub && (item.dateRange || item.title) && <span className="font-bold mr-2">{item.dateRange || item.title}</span>}
                             <span>{bullet.rewritten || bullet.raw}</span>
                           </li>
                         ))}
