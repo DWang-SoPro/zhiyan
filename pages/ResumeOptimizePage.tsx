@@ -441,29 +441,28 @@ const ResumeOptimizePage: React.FC = () => {
     if (!scores) return null;
     
     return (
-      <div className="flex flex-col h-full p-6 overflow-y-auto">
-        <div className="max-w-4xl mx-auto w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Score Report */}
-            <ScoreReport
-              scores={scores}
-              suggestions={getSuggestionCounts()}
-              onStartOptimization={handleStartOptimization}
-            />
-            
-            {/* Preview */}
-            <div className="bg-white dark:bg-[#18181b] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden h-[600px]">
-              {resumeData ? (
-                <ResumePreview
-                  data={resumeData}
-                  templateId={resumeData.meta.templateId}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                  请先上传简历，右侧将显示你的真实简历内容。
-                </div>
-              )}
-            </div>
+      <div className="h-full flex flex-col overflow-hidden">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[3fr_5fr] min-h-0">
+          {/* Score Report */}
+          <ScoreReport
+            scores={scores}
+            suggestions={getSuggestionCounts()}
+            onStartOptimization={handleStartOptimization}
+            className="h-full overflow-y-auto rounded-none border-0 border-r"
+          />
+
+          {/* Preview */}
+          <div className="h-full bg-white dark:bg-[#18181b] overflow-hidden">
+            {resumeData ? (
+              <ResumePreview
+                data={resumeData}
+                templateId={resumeData.meta.templateId}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                请先上传简历，右侧将显示你的真实简历内容。
+              </div>
+            )}
           </div>
         </div>
       </div>

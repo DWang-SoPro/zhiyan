@@ -200,7 +200,7 @@
     "analytics": "Analytics"
   },
   "wizard": {
-    "greeting": "Hello! I'm your resume assistant. I'll help you create a professional resume through conversation.\n\nThe process is divided into **5 modules**, estimated to take **15-20 minutes**. You can preview your resume in real-time on the right and modify information at any time.\n\nLet's get started!",
+    "greeting": "Hello! I'm your resume assistant. I'll help you create a professional resume through conversation.\n\nThe process is divided into **6 modules**, estimated to take **18-22 minutes**. You can preview your resume in real-time on the right and modify information at any time.\n\nLet's get started!",
     "modules": {
       "basic": {
         "name": "Basic Information",
@@ -218,9 +218,14 @@
         "time": "10"
       },
       "skills": {
-        "name": "Skills & Awards",
-        "description": "Professional skills, certifications, awards",
-        "time": "4"
+        "name": "Skills Summary",
+        "description": "Professional skills and personal summary",
+        "time": "3"
+      },
+      "awards": {
+        "name": "Certifications & Awards",
+        "description": "Professional certifications and honors",
+        "time": "3"
       },
       "summary": {
         "name": "Summary",
@@ -403,7 +408,7 @@
     },
     "skills": {
       "professional": {
-        "text": "Now let's collect skills, certifications, and awards. First, what core professional skills do you have? (Name + Proficiency)",
+        "text": "Now let's collect your skills summary. What core professional skills do you have? (Name + Proficiency)",
         "placeholder": "One skill per line, format: Skill - Proficiency",
         "example": "Python - Expert\nExcel - Proficient\nPhotoshop - Familiar"
       },
@@ -411,13 +416,15 @@
         "text": "What language or general office skills do you have?",
         "placeholder": "e.g., English proficiency, Office software, etc.",
         "example": "TOEFL 110\nMicrosoft Office Suite (Proficient)\nMandarin (Native)"
-      },
+      }
+    },
+    "awards": {
       "certificates": {
-        "text": "What professional certifications have you obtained?",
+        "text": "Now let's collect certifications and awards. What professional certifications have you obtained?",
         "placeholder": "Certificate name, date, issuing organization",
         "example": "AWS Solutions Architect - March 2024 - Amazon\nPMP Certification - September 2023"
       },
-      "awards": {
+      "honors": {
         "text": "What awards or honors would you like to showcase?",
         "placeholder": "Award name, date, awarding body, level",
         "example": "National Math Competition 2nd Prize (State) - May 2024 - Mathematical Association of America\nOutstanding Student Leader - December 2023 - University"

@@ -9,6 +9,7 @@ import {
   GraduationCap,
   Briefcase,
   Award,
+  Trophy,
   Star,
   ChevronRight,
   Check,
@@ -52,6 +53,7 @@ const moduleIcons: Record<CollectionModule, React.ElementType> = {
   education: GraduationCap,
   experience: Briefcase,
   skills: Award,
+  awards: Trophy,
   summary: Star,
 };
 
@@ -61,7 +63,8 @@ const moduleColors: Record<CollectionModule, string> = {
   education: 'bg-purple-500',
   experience: 'bg-amber-500',
   skills: 'bg-emerald-500',
-  summary: 'bg-rose-500',
+  awards: 'bg-rose-500',
+  summary: 'bg-indigo-500',
 };
 
 const moduleLightColors: Record<CollectionModule, string> = {
@@ -69,7 +72,8 @@ const moduleLightColors: Record<CollectionModule, string> = {
   education: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400',
   experience: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400',
   skills: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400',
-  summary: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400',
+  awards: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400',
+  summary: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400',
 };
 
 // ============ 主组件 ============

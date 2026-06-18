@@ -45,8 +45,8 @@ const ModernTemplate: React.FC<TemplateProps> = ({ data, scale, highlightSection
             {section.type === 'skills' ? (
               <div className="flex flex-wrap gap-2">
                 {section.items?.map(item => (
-                  <span 
-                    key={item.id} 
+                  <span
+                    key={item.id}
                     className="px-3 py-1 text-xs font-semibold rounded-full bg-opacity-10 border border-opacity-20"
                     style={{ backgroundColor: `${primaryColor}15`, color: primaryColor, borderColor: primaryColor }}
                   >

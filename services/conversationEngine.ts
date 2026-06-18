@@ -8,12 +8,13 @@ import { detectIndustry, IndustryConfig } from '../config/industries';
 
 // ============ 类型定义 ============
 
-export type CollectionModule = 
+export type CollectionModule =
   | 'basic'      // 模块1: 个人基础信息
   | 'education'  // 模块2: 教育经历
   | 'experience' // 模块3: 实习/项目/校园经历
-  | 'skills'     // 模块4: 技能证书/奖项荣誉
-  | 'summary';   // 模块5: 个人优势/自我评价
+  | 'skills'     // 模块4: 技能专长
+  | 'awards'     // 模块5: 认证证书/奖项荣誉
+  | 'summary';   // 模块6: 个人优势/自我评价
 
 export interface Question {
   id: string;
@@ -378,7 +379,7 @@ const experienceQuestions: Question[] = [
 const skillsQuestions: Question[] = [
   {
     id: 'skill_professional',
-    text: '接下来收集技能证书和奖项荣誉。首先，有哪些核心专业技能？(名称+熟练度)',
+    text: '接下来收集技能摘要。有哪些核心专业技能？(名称+熟练度)',
     type: 'multiline',
     field: 'skills.professional',
     required: false,
@@ -394,20 +395,23 @@ const skillsQuestions: Question[] = [
     placeholder: '如英语六级、Office办公软件等',
     example: '大学英语六级(580分)\nOffice三件套(熟练)\n普通话二级甲等',
   },
+];
+
+const awardsQuestions: Question[] = [
   {
-    id: 'skill_certificates',
-    text: '获得过哪些职业资格证书？',
+    id: 'awards_certificates',
+    text: '接下来收集认证证书和奖项荣誉。获得过哪些职业资格证书？',
     type: 'multiline',
-    field: 'skills.certificates',
+    field: 'awards.certificates',
     required: false,
     placeholder: '证书名称、获得时间、发证机构',
     example: '计算机二级Python - 2024年3月 - 教育部考试中心\n初级会计职称 - 2023年9月',
   },
   {
-    id: 'skill_awards',
+    id: 'awards_honors',
     text: '有哪些奖项荣誉想要展示？',
     type: 'multiline',
-    field: 'skills.awards',
+    field: 'awards.honors',
     required: false,
     placeholder: '奖项名称、时间、颁奖主体、级别',
     example: '全国大学生数学竞赛省级二等奖 - 2024年5月 - 中国数学会 - 省级\n校级优秀学生干部 - 2023年12月 - 学校教务处 - 校级',
@@ -473,11 +477,19 @@ export const MODULES: ModuleConfig[] = [
   },
   {
     id: 'skills',
-    name: '技能证书/奖项荣誉',
-    description: '专业技能、证书、获奖情况',
+    name: '技能摘要',
+    description: '专业技能与个人摘要',
     icon: 'Award',
     questions: skillsQuestions,
-    estimatedTime: 4,
+    estimatedTime: 3,
+  },
+  {
+    id: 'awards',
+    name: '认证证书/奖项荣誉',
+    description: '职业资格证书、获奖情况',
+    icon: 'Trophy',
+    questions: awardsQuestions,
+    estimatedTime: 3,
   },
   {
     id: 'summary',
@@ -612,7 +624,7 @@ export class ConversationEngine {
       role: 'assistant',
       content: `你好！我是你的简历助手。接下来我将通过对话的方式帮你完成一份专业简历。
 
-整个过程分为 **5个模块**，预计需要 **15-20分钟**。你可以随时查看右侧的实时预览，也可以随时修改已填写的信息。
+整个过程分为 **6个模块**，预计需要 **18-22分钟**。你可以随时查看右侧的实时预览，也可以随时修改已填写的信息。
 
 让我们开始吧！`,
       type: 'greeting',
@@ -947,7 +959,7 @@ export class ConversationEngine {
         skillsSection = {
           id: 'skills-1',
           type: 'skills',
-          title: '技能证书',
+          title: '技能专长',
           items: [],
         };
         resumeData.sections.push(skillsSection);
@@ -956,10 +968,33 @@ export class ConversationEngine {
       if (Array.isArray(value) && value.length > 0) {
         const item: ResumeItem = {
           id: `skill-item-${skillsSection.items.length + 1}`,
-          title: field.replace('skills.', ''),
+          title: field.replace('skills.', '') === 'professional' ? '核心专业技能' : '通用技能',
           bullets: value.map((v, i) => ({ id: generateId(), raw: v })),
         };
         skillsSection.items.push(item);
+      }
+    }
+
+    // 认证证书/奖项荣誉
+    if (field.startsWith('awards.')) {
+      let awardsSection = resumeData.sections.find(s => s.type === 'awards');
+      if (!awardsSection) {
+        awardsSection = {
+          id: 'awards-1',
+          type: 'awards',
+          title: '认证证书/奖项荣誉',
+          items: [],
+        };
+        resumeData.sections.push(awardsSection);
+      }
+
+      if (Array.isArray(value) && value.length > 0) {
+        const item: ResumeItem = {
+          id: `awards-item-${awardsSection.items.length + 1}`,
+          title: field.replace('awards.', '') === 'certificates' ? '职业资格证书' : '奖项荣誉',
+          bullets: value.map((v, i) => ({ id: generateId(), raw: v })),
+        };
+        awardsSection.items.push(item);
       }
     }
 

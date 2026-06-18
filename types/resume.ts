@@ -25,7 +25,7 @@ export interface PersonalInfo {
 
 export interface ResumeSection {
   id: string;
-  type: 'education' | 'experience' | 'projects' | 'skills' | 'awards' | 'volunteer';
+  type: 'education' | 'experience' | 'projects' | 'skills' | 'awards' | 'volunteer' | 'summary';
   title: string;
   items: ResumeItem[];
 }

@@ -62,6 +62,7 @@ test.describe('Resume Generate Flow', () => {
     await clickNext(page);
     await clickNext(page);
     await clickNext(page);
+    await clickNext(page);
 
     await page.getByRole('button', { name: '完成生成', exact: true }).click();
 

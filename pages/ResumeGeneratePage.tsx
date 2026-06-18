@@ -8,7 +8,7 @@ import { ResumeData, ResumeItem, ResumeSection } from '../types/resume';
 import { exportResume } from '../services/exportService';
 import { buildPreviewResumeData } from '../services/resumeInputService';
 
-type StepId = 'template' | 'personal' | 'education' | 'experience' | 'skills' | 'finish';
+type StepId = 'template' | 'personal' | 'education' | 'experience' | 'skills' | 'awards' | 'finish';
 
 const STEPS: Array<{ id: StepId; title: string; description: string }> = [
   { id: 'template', title: '选择模板', description: '确定简历视觉结构' },
@@ -16,6 +16,7 @@ const STEPS: Array<{ id: StepId; title: string; description: string }> = [
   { id: 'education', title: '教育经历', description: '补充学校、专业和时间' },
   { id: 'experience', title: '项目经历', description: '填写工作经历或项目经历' },
   { id: 'skills', title: '技能摘要', description: '整理技能与个人摘要' },
+  { id: 'awards', title: '认证荣誉', description: '填写证书与获奖情况' },
   { id: 'finish', title: '完成生成', description: '检查预览并导出' },
 ];
 
@@ -268,7 +269,7 @@ const ResumeGeneratePage: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const currentStep = STEPS[stepIndex];
   const selectedTemplate = data.meta.templateId || 'classic';
-  const skills = getFirstItem(data, 'skills', '技能专长');
+  const skills = getFirstItem(data, 'skills', '技能摘要');
 
   const previewData = useMemo(
     () => buildPreviewResumeData({ ...data, meta: { ...data.meta, language } }, selectedTemplate),
@@ -284,15 +285,21 @@ const ResumeGeneratePage: React.FC = () => {
   };
 
   const handleGenerate = () => {
-    updateData((current) => ({
-      ...current,
-      summary: current.summary || [
-        current.meta.targetPosition ? `目标岗位：${current.meta.targetPosition}` : '',
-        current.sections.find((section) => section.type === 'skills')?.items[0]?.title
-          ? `核心技能：${current.sections.find((section) => section.type === 'skills')?.items[0]?.title}`
-          : '',
-      ].filter(Boolean).join('。'),
-    }));
+    updateData((current) => {
+      const skillsTitle = current.sections.find((section) => section.type === 'skills')?.items[0]?.title;
+      const awardsSection = current.sections.find((section) => section.type === 'awards');
+      const awardsSummary = awardsSection?.items?.length
+        ? `认证荣誉：${awardsSection.items.map((item) => item.title).filter(Boolean).join('、')}`
+        : '';
+      return {
+        ...current,
+        summary: current.summary || [
+          current.meta.targetPosition ? `目标岗位：${current.meta.targetPosition}` : '',
+          skillsTitle ? `核心技能：${skillsTitle}` : '',
+          awardsSummary,
+        ].filter(Boolean).join('。'),
+      };
+    });
     setStepIndex(STEPS.length - 1);
   };
 
@@ -356,9 +363,11 @@ const ResumeGeneratePage: React.FC = () => {
               dateRange={item.dateRange}
               onChange={(dateRange) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, dateRange })))}
             />
-            <FormField label="地点" value={item.location || ''} onChange={(location) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, location })))} placeholder="可选" />
+            <div className="flex flex-col justify-between">
+              <FormField label="地点" value={item.location || ''} onChange={(location) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, location })))} placeholder="可选" />
+              <FormField label="绩点成绩" value={item.gpa || ''} onChange={(gpa) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, gpa })))} placeholder="例如：3.8 / 4.0" />
+            </div>
             <FormField label="专业课程内容" value={item.courses || ''} onChange={(courses) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, courses })))} placeholder="例如：数据结构、算法、操作系统、数据库原理" multiline />
-            <FormField label="绩点成绩" value={item.gpa || ''} onChange={(gpa) => updateData((current) => updateItem(current, 'education', '教育经历', item.id, (it) => ({ ...it, gpa })))} placeholder="例如：3.8 / 4.0" />
           </div>
         </div>
       );
@@ -468,8 +477,46 @@ const ResumeGeneratePage: React.FC = () => {
     if (currentStep.id === 'skills') {
       return (
         <div className="space-y-4">
-          <FormField label="技能专长" value={skills.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'skills', '技能专长', (item) => ({ ...item, title, bullets: [] })))} placeholder="例如：React、TypeScript、用户访谈、SQL" />
+          <FormField label="技能摘要" value={skills.title || ''} onChange={(title) => updateData((current) => updateFirstItem(current, 'skills', '技能摘要', (item) => ({ ...item, title, bullets: [] })))} placeholder="例如：React、TypeScript、用户访谈、SQL" />
           <FormField label="个人摘要" value={data.summary || ''} onChange={(summary) => updateData((current) => ({ ...current, summary }))} placeholder="用 1-2 句话总结你的真实背景和目标" multiline />
+        </div>
+      );
+    }
+
+    if (currentStep.id === 'awards') {
+      const awardsSection = getSection(data, 'awards', '认证证书/奖项荣誉');
+      const certificatesItem = awardsSection.items.find((item) => item.title === '职业资格证书') || { ...emptyItem('awards-certificates'), title: '职业资格证书', bullets: [] };
+      const honorsItem = awardsSection.items.find((item) => item.title === '奖项荣誉') || { ...emptyItem('awards-honors'), title: '奖项荣誉', bullets: [] };
+
+      const updateAwardsItem = (title: string, rawText: string) => {
+        updateData((current) => {
+          const section = getSection(current, 'awards', '认证证书/奖项荣誉');
+          const existingIndex = section.items.findIndex((item) => item.title === title);
+          const bullets = rawText.split('\n').filter((line) => line.trim()).map((line, i) => ({ id: `awards-${title}-${i}`, raw: line.trim() }));
+          const updatedItem = { ...emptyItem(`awards-${title}`), title, bullets };
+          const nextItems = existingIndex >= 0
+            ? section.items.map((item, idx) => (idx === existingIndex ? updatedItem : item))
+            : [...section.items, updatedItem];
+          return upsertSection(current, { ...section, items: nextItems });
+        });
+      };
+
+      return (
+        <div className="space-y-4">
+          <FormField
+            label="职业资格证书"
+            value={certificatesItem.bullets.map((b) => b.raw).join('\n')}
+            onChange={(value) => updateAwardsItem('职业资格证书', value)}
+            placeholder="每行一项，例如：计算机二级Python - 2024年3月 - 教育部考试中心"
+            multiline
+          />
+          <FormField
+            label="奖项荣誉"
+            value={honorsItem.bullets.map((b) => b.raw).join('\n')}
+            onChange={(value) => updateAwardsItem('奖项荣誉', value)}
+            placeholder="每行一项，例如：全国大学生数学竞赛省级二等奖 - 2024年5月 - 中国数学会 - 省级"
+            multiline
+          />
         </div>
       );
     }
@@ -561,7 +608,7 @@ const ResumeGeneratePage: React.FC = () => {
             上一步
           </button>
 
-          {currentStep.id === 'skills' ? (
+          {currentStep.id === 'awards' ? (
             <button
               type="button"
               onClick={handleGenerate}

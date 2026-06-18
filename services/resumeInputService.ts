@@ -42,6 +42,7 @@ const DEFAULT_SECTION_TITLES: Record<ResumeSection['type'], string> = {
   skills: '技能专长',
   awards: '奖项荣誉',
   volunteer: '志愿经历',
+  summary: '个人摘要',
 };
 
 const cleanText = (value: unknown): string => (
@@ -72,7 +73,7 @@ const parseRawTextFallback = (rawText: string): ParsedSection[] => {
 
   for (const line of lines.slice(1)) {
     const inferred = SECTION_TYPE_BY_TITLE.find(([pattern]) => pattern.test(line));
-    if (inferred && line.length <= 18) {
+    if (inferred && line.length <= 40) {
       current = { title: line, items: [] };
       sections.push(current);
       continue;
@@ -93,7 +94,11 @@ export const convertParsedResumeToResumeData = (
   options: { templateId?: string; language?: 'zh-CN' | 'en-US' } = {},
 ): ResumeData => {
   const source = parsed?.structuredData ?? {};
-  const rawText = cleanText(source.rawText || parsed?.rawText || parsed?.text || '');
+  const rawText = (source.rawText || parsed?.rawText || parsed?.text || '')
+  .replace(/\r\n/g, '\n')
+  .replace(/[ \t]+/g, ' ')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim();
   const lines = normalizeLines(rawText);
   const personalInfo = source.personalInfo ?? {};
   const sectionsSource = source.sections?.length ? source.sections : parseRawTextFallback(rawText);
@@ -146,6 +151,10 @@ export const convertParsedResumeToResumeData = (
 
   const firstLine = lines.find((line) => !/@/.test(line) && !/\d{7,}/.test(line));
 
+  const rawName = cleanText(personalInfo.name);
+  const fallbackName = firstLine || '';
+  const name = (rawName && rawName.length <= 40 ? rawName : fallbackName).slice(0, 40);
+
   return {
     meta: {
       templateId: options.templateId || 'classic',
@@ -153,7 +162,7 @@ export const convertParsedResumeToResumeData = (
       version: 1,
     },
     personalInfo: {
-      name: cleanText(personalInfo.name) || firstLine || '',
+      name,
       email: cleanText(personalInfo.email) || rawText.match(/[\w.-]+@[\w.-]+\.\w+/)?.[0] || '',
       phone: cleanText(personalInfo.phone) || rawText.match(/(?:\+?86[-\s]?)?1[3-9]\d{9}/)?.[0] || '',
       location: cleanText(personalInfo.location),
@@ -172,17 +181,55 @@ export const hasMeaningfulResumeContent = (resumeData: ResumeData | null | undef
   );
 };
 
-export const buildPreviewResumeData = (resumeData: ResumeData, templateId?: string): ResumeData => {
-  if (hasMeaningfulResumeContent(resumeData)) {
+/**
+ * 将个人摘要作为独立章节追加到简历预览中，采用与技能摘要等章节相同的标题样式。
+ * 这样在简历生成向导中，“个人摘要”会以独立章节展示，而不是单独渲染在简历顶部。
+ */
+const appendSummarySection = (resumeData: ResumeData): ResumeData => {
+  const summaryText = resumeData.summary?.trim();
+  if (!summaryText) return resumeData;
+
+  const summarySection: ResumeSection = {
+    id: 'personal-summary',
+    type: 'summary',
+    title: '个人摘要',
+    items: [{ id: 'personal-summary-item', title: summaryText, bullets: [] }],
+  };
+
+  const skillsIndex = resumeData.sections.findIndex((section) => section.type === 'skills');
+  if (skillsIndex >= 0) {
+    const insertIndex = skillsIndex + 1;
     return {
       ...resumeData,
-      meta: { ...resumeData.meta, templateId: templateId || resumeData.meta.templateId || 'classic' },
+      summary: '',
+      sections: [
+        ...resumeData.sections.slice(0, insertIndex),
+        summarySection,
+        ...resumeData.sections.slice(insertIndex),
+      ],
     };
   }
 
   return {
     ...resumeData,
-    meta: { ...resumeData.meta, templateId: templateId || resumeData.meta.templateId || 'classic' },
+    summary: '',
+    sections: [...resumeData.sections, summarySection],
+  };
+};
+
+export const buildPreviewResumeData = (resumeData: ResumeData, templateId?: string): ResumeData => {
+  const previewData = appendSummarySection(resumeData);
+
+  if (hasMeaningfulResumeContent(resumeData)) {
+    return {
+      ...previewData,
+      meta: { ...previewData.meta, templateId: templateId || previewData.meta.templateId || 'classic' },
+    };
+  }
+
+  return {
+    ...previewData,
+    meta: { ...previewData.meta, templateId: templateId || previewData.meta.templateId || 'classic' },
     personalInfo: {
       name: '姓名（待填写）',
       email: '邮箱（待填写）',

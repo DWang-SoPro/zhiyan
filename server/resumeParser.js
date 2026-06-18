@@ -148,12 +148,47 @@ async function parsePdf(buffer) {
     const pdf = await loadingTask.promise;
     let fullText = '';
 
-    // Extract text from each page
+    // Extract text from each page, preserving line structure by grouping items by y-coordinate
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const textContent = await page.getTextContent();
-      const pageText = textContent.items.map(item => item.str).join(' ');
-      fullText += pageText + '\n';
+
+      const items = textContent.items
+        .filter(item => item.str.trim())
+        .map(item => {
+          const y = item.transform?.[5] ?? item.y ?? 0;
+          const x = item.transform?.[4] ?? item.x ?? 0;
+          return { text: item.str, x, y };
+        });
+
+      // Sort top-to-bottom, left-to-right to reconstruct reading order
+      items.sort((a, b) => {
+        if (Math.abs(a.y - b.y) > 3) return b.y - a.y;
+        return a.x - b.x;
+      });
+
+      // Group items on the same line by y-coordinate
+      const lines = [];
+      let currentLine = [];
+      let currentY = null;
+
+      for (const item of items) {
+        if (currentY === null || Math.abs(item.y - currentY) <= 3) {
+          currentLine.push(item.text);
+          currentY = item.y;
+        } else {
+          if (currentLine.length > 0) {
+            lines.push(currentLine.join(' '));
+          }
+          currentLine = [item.text];
+          currentY = item.y;
+        }
+      }
+      if (currentLine.length > 0) {
+        lines.push(currentLine.join(' '));
+      }
+
+      fullText += lines.join('\n') + '\n';
     }
 
     return { success: true, text: fullText.trim() };
