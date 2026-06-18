@@ -36,6 +36,9 @@ lerna-debug.log*
 *.sln
 *.sw?
 
+# Claude Code session config
+.claude/
+
 # OS
 .DS_Store
 Thumbs.db

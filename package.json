@@ -18,7 +18,7 @@
     "test:e2e:headed": "playwright test --headed"
   },
   "dependencies": {
-    "@google/genai": "latest",
+    "@google/genai": "1.48.0",
     "@types/react-syntax-highlighter": "^15.5.13",
     "concurrently": "^8.2.2",
     "cors": "^2.8.5",
