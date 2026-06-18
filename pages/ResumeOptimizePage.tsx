@@ -19,6 +19,7 @@ import { OptimizationSuggestionCard } from '../components/OptimizationSuggestion
 import { ScoreReport } from '../components/ScoreReport';
 import { ResumePreview } from '../components/ResumePreview';
 import { OriginalPDFPreview } from '../components/OriginalPDFPreview';
+import { OriginalDocxPreview } from '../components/OriginalDocxPreview';
 import { ModeToggle } from '../components/ModeToggle';
 import { FileUpload } from '../components/shared/FileUpload';
 import { exportResume } from '../services/exportService';
@@ -34,6 +35,13 @@ import {
 
 // Progress step type
 type ProgressStep = 'upload' | 'score' | 'optimizing' | 'summary';
+
+const isPdfFile = (file: File) =>
+  file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+const isDocxFile = (file: File) =>
+  file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+  file.name.toLowerCase().endsWith('.docx');
 
 const ResumeOptimizePage: React.FC = () => {
   const { language } = useLanguage();
@@ -455,8 +463,10 @@ const ResumeOptimizePage: React.FC = () => {
           {/* Preview */}
           <div className="h-full bg-white dark:bg-[#18181b] overflow-hidden">
             {uploadedFile ? (
-              uploadedFile.type === 'application/pdf' ? (
+              isPdfFile(uploadedFile) ? (
                 <OriginalPDFPreview file={uploadedFile} />
+              ) : isDocxFile(uploadedFile) ? (
+                <OriginalDocxPreview file={uploadedFile} />
               ) : resumeData ? (
                 <ResumePreview
                   data={resumeData}
