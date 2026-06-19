@@ -40,14 +40,15 @@ describe('resume input service', () => {
     expect(resumeData.meta.templateId).toBe('modern');
   });
 
-  it('builds optimization suggestions from real resume lines without inventing metrics', () => {
+  it('builds optimization suggestions from real resume lines without inventing metrics', async () => {
     const resumeData = convertParsedResumeToResumeData(parsedResume);
-    const suggestions = buildOptimizationSuggestions(resumeData);
+    const mockRewrite = async (original: string) => `${original}。建议补充具体指标。`;
+    const suggestions = await buildOptimizationSuggestions(resumeData, mockRewrite);
 
     expect(suggestions.length).toBeGreaterThan(0);
     expect(suggestions[0].original).toContain('负责移动端小程序开发');
     expect(suggestions.some((item) => item.original.includes('负责公司网站的前端开发工作'))).toBe(false);
     expect(suggestions.map((item) => item.suggested).join('\n')).not.toMatch(/提升40%|增长25%|日均10万|99\.9%/);
-    expect(suggestions[0].reason).toContain('补充');
+    expect(suggestions[0].reason).toContain('改写');
   });
 });

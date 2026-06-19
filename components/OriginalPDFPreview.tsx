@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, Loader2, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { Loader2, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
 // Lazy-load pdfjs-dist so Node.js tests don't execute its browser-only code
 const getPdfJs = async () => {
@@ -10,12 +10,13 @@ const getPdfJs = async () => {
 
 interface OriginalPDFPreviewProps {
   file: File;
+  defaultScale?: number;
 }
 
-export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file }) => {
+export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file, defaultScale }) => {
   const [pdf, setPdf] = useState<any>(null);
   const [numPages, setNumPages] = useState(0);
-  const [scale, setScale] = useState(1.25);
+  const [scale, setScale] = useState(defaultScale ?? 1.25);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,21 +53,15 @@ export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file }) 
 
   const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.25, 3.0));
   const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.25, 0.75));
-  const handleResetZoom = () => setScale(1.25);
-
-  const handleDownload = () => {
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
+  const handleResetZoom = () => setScale(defaultScale ?? 1.25);
 
   return (
     <div className="h-full flex flex-col bg-white dark:bg-[#18181b]">
+      <style>{`
+        .pdf-page-canvas {
+          color-scheme: light !important;
+        }
+      `}</style>
       {/* Toolbar */}
       <div className="h-12 bg-white dark:bg-[#27272a] border-b border-zinc-200 dark:border-black/50 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
         <div className="flex items-center gap-2 px-2 py-1 rounded bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/5 text-zinc-600 dark:text-neutral-400">
@@ -74,15 +69,15 @@ export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file }) 
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 mr-2 bg-slate-50 dark:bg-black/30 rounded-lg p-0.5 border border-slate-200 dark:border-white/5">
+          <div className="flex items-center gap-1 bg-slate-50 dark:bg-black/30 rounded-lg p-0.5 border border-slate-200 dark:border-white/5">
             <button
               onClick={handleZoomOut}
               className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors"
               title="缩小"
             >
-              <ZoomOut size={14} />
+              <ZoomOut size={16} />
             </button>
-            <span className="text-[10px] w-10 text-center text-zinc-500 dark:text-neutral-500 font-mono">
+            <span className="text-sm w-12 text-center text-zinc-600 dark:text-neutral-300 font-medium">
               {Math.round(scale * 100)}%
             </span>
             <button
@@ -90,24 +85,16 @@ export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file }) 
               className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors"
               title="放大"
             >
-              <ZoomIn size={14} />
+              <ZoomIn size={16} />
             </button>
             <button
               onClick={handleResetZoom}
               className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors border-l border-slate-200 dark:border-white/5 ml-1"
               title="重置"
             >
-              <RotateCcw size={14} />
+              <RotateCcw size={16} />
             </button>
           </div>
-
-          <button
-            onClick={handleDownload}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs transition-colors"
-          >
-            <Download size={12} />
-            <span className="hidden sm:inline">原文件</span>
-          </button>
         </div>
       </div>
 
@@ -129,7 +116,7 @@ export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file }) 
 
         {!loading && !error && Array.from({ length: numPages }, (_, i) => (
           <PDFPage
-            key={`${file.name}-${i + 1}`}
+            key={`pdf-page-${file.name}-${i + 1}-${numPages}`}
             pdf={pdf}
             pageNumber={i + 1}
             scale={scale}
@@ -149,6 +136,7 @@ interface PDFPageProps {
 const PDFPage: React.FC<PDFPageProps> = ({ pdf, pageNumber, scale }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [rendering, setRendering] = useState(true);
+  const renderTaskRef = useRef<any>(null);
 
   useEffect(() => {
     if (!pdf || !canvasRef.current) return;
@@ -158,34 +146,54 @@ const PDFPage: React.FC<PDFPageProps> = ({ pdf, pageNumber, scale }) => {
       setRendering(true);
       try {
         const page = await pdf.getPage(pageNumber);
-        if (cancelled) return;
+        if (cancelled) {
+          page.cleanup?.();
+          return;
+        }
 
         const viewport = page.getViewport({ scale });
         const canvas = canvasRef.current!;
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
+        // Reset canvas and account for device pixel ratio
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
         // Fill white background before rendering PDF content
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, viewport.width, viewport.height);
 
-        await page.render({ canvasContext: ctx, viewport }).promise;
-      } catch (err) {
-        console.error(`Render page ${pageNumber} failed:`, err);
-      } finally {
+        if (renderTaskRef.current) {
+          try { renderTaskRef.current.cancel(); } catch { /* ignore */ }
+        }
+        renderTaskRef.current = page.render({ canvasContext: ctx, viewport });
+        await renderTaskRef.current.promise;
         if (!cancelled) setRendering(false);
+        page.cleanup?.();
+      } catch (err) {
+        if (!cancelled) {
+          console.error(`Render page ${pageNumber} failed:`, err);
+          setRendering(false);
+        }
       }
     };
 
     render();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (renderTaskRef.current) {
+        try { renderTaskRef.current.cancel(); } catch { /* ignore */ }
+      }
+    };
   }, [pdf, pageNumber, scale]);
 
   return (
-    <div className="relative mb-4 shadow-lg bg-white">
+    <div className="relative mb-4 shadow-lg bg-white pdf-page-canvas">
       {rendering && (
         <div className="absolute inset-0 flex items-center justify-center bg-white z-10">
           <Loader2 size={24} className="animate-spin text-zinc-400" />

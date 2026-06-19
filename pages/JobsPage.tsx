@@ -1,7 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { MOCK_JOBS, JARGON_DICTIONARY, INITIAL_LATEX } from '../constants';
-import { MapPin, ArrowUpRight, Filter, Briefcase, Search, X, Upload, FileText, ChevronDown, ChevronUp, Radar, MessageSquare, LayoutDashboard } from 'lucide-react';
+import { MapPin, Briefcase, Search, X, Upload, FileText, ChevronDown, ChevronUp, Radar, MessageSquare, LayoutDashboard } from 'lucide-react';
 import { ChatPanel } from '../components/ChatPanel';
 import { AgentId, ChatMessage, Job } from '../types';
 import { sendMessageToBackend, saveJobFilters, searchRealTimeJobs, parseLatexToSummary, getUserProfile, getInitialJobsFromProfile, loadAgentState, saveAgentState, getPersonalizedSuggestions, DEFAULT_FANCY_PROMPTS } from '../services/llmService';
@@ -93,16 +93,12 @@ const JobCard: React.FC<{ job: Job, resumeMode: any }> = ({ job, resumeMode }) =
                 
                 <div className="flex gap-2">
                     {/* Toggle Analysis Button */}
-                    <button 
+                    <button
                         onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }}
                         className={`text-xs font-semibold flex items-center gap-1 transition-colors px-2 py-1 rounded-md ${isExpanded ? 'bg-slate-200 dark:bg-white/10 text-zinc-900 dark:text-white' : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-white'}`}
                     >
-                        {isExpanded ? '收起分析' : '能力透视'} 
+                        {isExpanded ? '收起分析' : '能力透视'}
                         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-
-                    <button className="text-xs font-semibold text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-white flex items-center gap-1 transition-colors px-2 py-1">
-                        立即投递 <ArrowUpRight size={14} />
                     </button>
                 </div>
             </div>
@@ -122,11 +118,11 @@ const RightPanelContent = ({ jobs, location, setLocation, role, setRole, isSearc
                 <div className="bg-white dark:bg-zinc-900 p-5 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-sm flex flex-col justify-center">
                     <div className="flex items-center gap-2 mb-4">
                         <Search size={14} className="text-emerald-500" />
-                        <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Target Scope</span>
+                        <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">目标范围</span>
                     </div>
                     <div className="space-y-3">
                         <div className="flex items-center bg-slate-50 dark:bg-black/20 rounded-lg p-2 border border-slate-100 dark:border-white/5 hover:border-slate-300 dark:hover:border-zinc-700 transition-colors">
-                            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 w-12 text-center">CITY</span>
+                            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 w-12 text-center">城市</span>
                             <div className="w-px h-4 bg-slate-200 dark:bg-zinc-700 mx-2"></div>
                             <input 
                                 value={location} onChange={(e) => setLocation(e.target.value)}
@@ -136,7 +132,7 @@ const RightPanelContent = ({ jobs, location, setLocation, role, setRole, isSearc
                             />
                         </div>
                         <div className="flex items-center bg-slate-50 dark:bg-black/20 rounded-lg p-2 border border-slate-100 dark:border-white/5 hover:border-slate-300 dark:hover:border-zinc-700 transition-colors">
-                            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 w-12 text-center">ROLE</span>
+                            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 w-12 text-center">岗位</span>
                             <div className="w-px h-4 bg-slate-200 dark:bg-zinc-700 mx-2"></div>
                             <input 
                                 value={role} onChange={(e) => setRole(e.target.value)}
@@ -152,7 +148,7 @@ const RightPanelContent = ({ jobs, location, setLocation, role, setRole, isSearc
                 <div className="bg-white dark:bg-zinc-900 p-5 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-sm flex flex-col">
                      <div className="flex items-center gap-2 mb-4">
                         <FileText size={14} className="text-blue-500" />
-                        <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Matching Source</span>
+                        <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">匹配来源</span>
                     </div>
                     <div className="flex-1 flex flex-col justify-center items-center gap-3">
                         <div className="flex gap-2 w-full">
@@ -166,7 +162,7 @@ const RightPanelContent = ({ jobs, location, setLocation, role, setRole, isSearc
                                 <Briefcase size={12} /> 简历工坊
                              </button>
                         </div>
-                        <div className="text-[10px] text-zinc-300 dark:text-zinc-600 italic mt-1">
+                        <div className="text-sm font-medium text-zinc-700 dark:text-white mt-1">
                             {resumeMode ? "已启用：使用在线简历匹配" : "请选择简历来源以开启精准匹配..."}
                         </div>
                     </div>
@@ -176,15 +172,11 @@ const RightPanelContent = ({ jobs, location, setLocation, role, setRole, isSearc
             {/* Card 3: Opportunity Matrix (List Container) */}
             <div className={`flex-1 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-sm flex flex-col relative ${isMobile ? 'min-h-0 h-auto' : 'min-h-0'}`}>
                  {/* Header */}
-                 <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-zinc-800 shrink-0">
+                 <div className="flex items-center px-5 py-4 shrink-0">
                      <div className="flex items-center gap-2">
                         <Briefcase size={14} className="text-emerald-600 dark:text-emerald-500" />
                         <span className="font-bold text-sm text-zinc-900 dark:text-white">机会矩阵</span>
-                        <span className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-[10px] font-bold text-zinc-500 dark:text-zinc-400">CCAI Live</span>
                      </div>
-                     <button onClick={onManualSearch} className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-md transition-colors text-zinc-500 dark:text-zinc-400">
-                        <Filter size={14} />
-                     </button>
                  </div>
 
                 {/* Job List Scroll Area */}

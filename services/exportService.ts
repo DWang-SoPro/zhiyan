@@ -16,33 +16,15 @@ export async function exportToPdf(
   templateId: string,
   elementId: string = 'resume-preview'
 ): Promise<void> {
-  // Load html2pdf from CDN if not available
-  if (!(window as any).html2pdf) {
-    await loadHtml2Pdf();
-  }
-  
-  const element = document.getElementById(elementId);
-  if (!element) {
-    throw new Error('Resume element not found');
-  }
-  
-  const opt = {
-    margin: 0,
-    filename: `${resumeData.personalInfo.name}_resume_${formatDate(new Date())}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { 
-      scale: 2,
-      useCORS: true,
-      logging: false,
-    },
-    jsPDF: { 
-      unit: 'mm', 
-      format: 'a4', 
-      orientation: 'portrait' 
-    },
-  };
-  
-  await (window as any).html2pdf().set(opt).from(element).save();
+  const blob = await generatePdfBlob(elementId);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${resumeData.personalInfo.name}_resume_${formatDate(new Date())}.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 // DOCX Export using docx library
@@ -50,9 +32,23 @@ export async function exportToDocx(
   resumeData: ResumeData,
   templateId: string
 ): Promise<void> {
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = await import('docx');
-  
-  const doc = new Document({
+  const blob = await generateDocxBlob(resumeData);
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${resumeData.personalInfo.name}_resume_${formatDate(new Date())}.docx`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+// Build a DOCX Document from resume data
+async function buildDocxDocument(resumeData: ResumeData) {
+  const { Document, Paragraph, TextRun, HeadingLevel, AlignmentType } = await import('docx');
+
+  return new Document({
     sections: [{
       properties: {},
       children: [
@@ -62,7 +58,7 @@ export async function exportToDocx(
           heading: HeadingLevel.TITLE,
           alignment: AlignmentType.CENTER,
         }),
-        
+
         // Contact Info
         new Paragraph({
           children: [
@@ -76,10 +72,10 @@ export async function exportToDocx(
           ],
           alignment: AlignmentType.CENTER,
         }),
-        
+
         // Spacing
         new Paragraph({ text: '' }),
-        
+
         // Summary
         ...(resumeData.summary ? [
           new Paragraph({
@@ -89,7 +85,7 @@ export async function exportToDocx(
           new Paragraph({ text: resumeData.summary }),
           new Paragraph({ text: '' }),
         ] : []),
-        
+
         // Sections
         ...resumeData.sections.flatMap(section => [
           new Paragraph({
@@ -123,16 +119,44 @@ export async function exportToDocx(
       ],
     }],
   });
-  
-  const blob = await Packer.toBlob(doc);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${resumeData.personalInfo.name}_resume_${formatDate(new Date())}.docx`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+}
+
+// Generate a DOCX Blob from resume data (for live preview)
+export async function generateDocxBlob(resumeData: ResumeData): Promise<Blob> {
+  const { Packer } = await import('docx');
+  const doc = await buildDocxDocument(resumeData);
+  return Packer.toBlob(doc);
+}
+
+// Generate a PDF Blob from a rendered resume element (for live preview)
+export async function generatePdfBlob(
+  elementId: string = 'resume-preview'
+): Promise<Blob> {
+  if (!(window as any).html2pdf) {
+    await loadHtml2Pdf();
+  }
+
+  const element = document.getElementById(elementId);
+  if (!element) {
+    throw new Error('Resume element not found');
+  }
+
+  const opt = {
+    margin: 0,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    },
+    jsPDF: {
+      unit: 'mm',
+      format: 'a4',
+      orientation: 'portrait'
+    },
+  };
+
+  return (window as any).html2pdf().set(opt).from(element).output('blob');
 }
 
 // Helper to load html2pdf from CDN

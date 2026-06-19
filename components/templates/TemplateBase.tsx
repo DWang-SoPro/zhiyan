@@ -9,16 +9,16 @@ export interface TemplateProps {
   language?: 'zh-CN' | 'en-US';
 }
 
-export const A4Container: React.FC<{ 
-  children: React.ReactNode; 
+export const A4Container: React.FC<{
+  children: React.ReactNode;
   scale?: number;
   className?: string;
 }> = ({ children, scale = 1, className }) => (
-  <div 
+  <div
     className={`bg-white text-black shadow-lg origin-top ${className}`}
     style={{
       width: '210mm',
-      height: '297mm',
+      minHeight: '297mm',
       transform: `scale(${scale})`,
       padding: '20mm',
     }}

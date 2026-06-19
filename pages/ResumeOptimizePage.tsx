@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FileText, Wand2, CheckCircle, Loader2, Sparkles, Download, RotateCcw } from 'lucide-react';
 import { 
   getConsecutiveAccepts, 
@@ -18,14 +18,12 @@ import { ModificationLog } from '../components/ModificationLog';
 import { OptimizationSuggestionCard } from '../components/OptimizationSuggestionCard';
 import { ScoreReport } from '../components/ScoreReport';
 import { ResumePreview } from '../components/ResumePreview';
+import { DocumentPreview } from '../components/DocumentPreview';
 import { OriginalPDFPreview } from '../components/OriginalPDFPreview';
 import { OriginalDocxPreview } from '../components/OriginalDocxPreview';
-import { ModeToggle } from '../components/ModeToggle';
 import { FileUpload } from '../components/shared/FileUpload';
 import { exportResume } from '../services/exportService';
 import { useLanguage } from '../hooks/useLanguage';
-import { VersionHistory } from '../components/VersionHistory';
-import { saveVersion } from '../services/versionService';
 import {
   applySuggestionToResume,
   buildOptimizationSuggestions,
@@ -61,9 +59,6 @@ const ResumeOptimizePage: React.FC = () => {
   const [resumeData, setResumeData] = useState<ResumeData | null>(null);
   const [scores, setScores] = useState<ResumeScore | null>(null);
 
-  // Track dirty state for version history
-  const [isDirty, setIsDirty] = useState(false);
-
   // Sync language with resumeData
   useEffect(() => {
     if (resumeData && resumeData.meta.language !== language) {
@@ -90,21 +85,11 @@ const ResumeOptimizePage: React.FC = () => {
     skipped: 0,
   });
   
-  // Smart recommendation toast
-  const [showSmartRecommend, setShowSmartRecommend] = useState(false);
-  
+  // Prevent concurrent autopilot runs
+  const isAutopilotRunningRef = useRef(false);
+
   // Export state
   const [isExporting, setIsExporting] = useState(false);
-
-  // Check consecutive accepts
-  useEffect(() => {
-    if (currentStep === 'optimizing') {
-      const consecutive = getConsecutiveAccepts();
-      if (consecutive >= 3 && mode === 'copilot' && !showSmartRecommend) {
-        setShowSmartRecommend(true);
-      }
-    }
-  }, [currentIndex, mode, showSmartRecommend, currentStep]);
 
   // Handle file upload
   const handleFileUpload = async (file: File) => {
@@ -130,7 +115,7 @@ const ResumeOptimizePage: React.FC = () => {
       const parsedResume = convertParsedResumeToResumeData(uploadData.parsed, {
         language,
       });
-      const nextSuggestions = buildOptimizationSuggestions(parsedResume);
+      const nextSuggestions = await buildOptimizationSuggestions(parsedResume);
 
       setResumeData(parsedResume);
       setScores(calculateResumeScore(parsedResume));
@@ -150,11 +135,13 @@ const ResumeOptimizePage: React.FC = () => {
 
   // Start optimization
   const handleStartOptimization = () => {
+    // Always start in copilot mode
+    setMode('copilot');
+    setResumeMode('copilot');
     setCurrentStep('optimizing');
     setCurrentIndex(0);
     setStats({ accepted: 0, edited: 0, skipped: 0 });
     setModificationLog([]);
-    setIsDirty(true);
   };
 
   // Update resume data
@@ -167,7 +154,6 @@ const ResumeOptimizePage: React.FC = () => {
     // Highlight section
     setHighlightSection(suggestion.sectionId || suggestion.section);
     setTimeout(() => setHighlightSection(null), 2000);
-    setIsDirty(true);
   }, []);
 
   // Handle accept suggestion
@@ -193,16 +179,12 @@ const ResumeOptimizePage: React.FC = () => {
     
     // Increment consecutive accepts
     incrementConsecutiveAccepts();
-    
+
     // Move to next
     if (currentIndex < suggestions.length - 1) {
       setCurrentIndex(prev => prev + 1);
     } else {
       setCurrentStep('summary');
-      // Auto-save version when optimization is complete
-      if (resumeData) {
-        saveVersion(resumeData, '优化完成自动保存');
-      }
     }
   }, [currentIndex, suggestions.length, updateResumeData, resumeData]);
 
@@ -229,16 +211,12 @@ const ResumeOptimizePage: React.FC = () => {
     
     // Reset consecutive accepts
     resetConsecutiveAccepts();
-    
+
     // Move to next
     if (currentIndex < suggestions.length - 1) {
       setCurrentIndex(prev => prev + 1);
     } else {
       setCurrentStep('summary');
-      // Auto-save version when optimization is complete
-      if (resumeData) {
-        saveVersion(resumeData, '优化完成自动保存');
-      }
     }
   }, [currentIndex, suggestions.length, updateResumeData, resumeData]);
 
@@ -249,16 +227,12 @@ const ResumeOptimizePage: React.FC = () => {
     
     // Reset consecutive accepts
     resetConsecutiveAccepts();
-    
+
     // Move to next
     if (currentIndex < suggestions.length - 1) {
       setCurrentIndex(prev => prev + 1);
     } else {
       setCurrentStep('summary');
-      // Auto-save version when optimization is complete
-      if (resumeData) {
-        saveVersion(resumeData, '优化完成自动保存');
-      }
     }
   }, [currentIndex, suggestions.length, resumeData]);
 
@@ -292,8 +266,8 @@ const ResumeOptimizePage: React.FC = () => {
   const handleModeChange = (newMode: ResumeMode) => {
     setMode(newMode);
     setResumeMode(newMode);
-    
-    if (newMode === 'autopilot' && currentStep === 'optimizing') {
+
+    if (newMode === 'autopilot' && currentStep === 'optimizing' && !isAutopilotRunningRef.current) {
       // Auto-execute remaining suggestions
       executeAutopilot();
     }
@@ -301,61 +275,54 @@ const ResumeOptimizePage: React.FC = () => {
 
   // Auto-execute suggestions in autopilot mode
   const executeAutopilot = async () => {
-    const remainingSuggestions = suggestions.slice(currentIndex);
-    
-    for (let i = 0; i < remainingSuggestions.length; i++) {
-      const suggestion = remainingSuggestions[i];
-      
-      // Add log entry
-      const entry: ModificationLogEntry = {
-        id: (Date.now() + i).toString(),
-        timestamp: Date.now(),
-        section: suggestion.section,
-        description: `${suggestion.section} 第${suggestion.itemIndex + 1}条 → 自动优化`,
-        original: suggestion.original,
-        modified: suggestion.suggested,
-        undone: false,
-      };
-      
-      setModificationLog(prev => [entry, ...prev]);
-      
-      // Update resume data
-      updateResumeData(suggestion, suggestion.suggested);
-      
-      // Highlight section
-      setHighlightSection(suggestion.section);
-      
-      // Update current index
-      setCurrentIndex(currentIndex + i + 1);
-      
-      // Update stats
-      setStats(prev => ({ ...prev, accepted: prev.accepted + 1 }));
-      
-      // Wait before next (visual pacing)
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      // Clear highlight
-      setHighlightSection(null);
-    }
-    
-    // Move to summary
-    setCurrentStep('summary');
-    // Auto-save version when autopilot is complete
-    if (resumeData) {
-      saveVersion(resumeData, '自动优化完成保存');
-    }
-  };
+    if (isAutopilotRunningRef.current) return;
+    isAutopilotRunningRef.current = true;
 
-  // Accept smart recommendation
-  const acceptSmartSwitch = () => {
-    handleModeChange('autopilot');
-    setShowSmartRecommend(false);
-  };
+    try {
+      // Capture starting index to avoid stale closure issues
+      const startIndex = currentIndex;
+      const remainingSuggestions = suggestions.slice(startIndex);
 
-  // Dismiss recommendation
-  const dismissSmartSwitch = () => {
-    setShowSmartRecommend(false);
-    resetConsecutiveAccepts();
+      for (let i = 0; i < remainingSuggestions.length; i++) {
+        const suggestion = remainingSuggestions[i];
+
+        // Add log entry
+        const entry: ModificationLogEntry = {
+          id: (Date.now() + i).toString(),
+          timestamp: Date.now(),
+          section: suggestion.section,
+          description: `${suggestion.section} 第${suggestion.itemIndex + 1}条 → 自动优化`,
+          original: suggestion.original,
+          modified: suggestion.suggested,
+          undone: false,
+        };
+
+        setModificationLog(prev => [entry, ...prev]);
+
+        // Update resume data
+        updateResumeData(suggestion, suggestion.suggested);
+
+        // Highlight section
+        setHighlightSection(suggestion.section);
+
+        // Update current index using functional update
+        setCurrentIndex(startIndex + i + 1);
+
+        // Update stats
+        setStats(prev => ({ ...prev, accepted: prev.accepted + 1 }));
+
+        // Wait before next (visual pacing)
+        await new Promise(resolve => setTimeout(resolve, 800));
+
+        // Clear highlight
+        setHighlightSection(null);
+      }
+
+      // Move to summary
+      setCurrentStep('summary');
+    } finally {
+      isAutopilotRunningRef.current = false;
+    }
   };
 
   // Handle export
@@ -373,14 +340,9 @@ const ResumeOptimizePage: React.FC = () => {
     }
   };
 
-  // Handle restore from version history
-  const handleRestoreVersion = useCallback((data: ResumeData) => {
-    setResumeData(data);
-    setIsDirty(true);
-  }, []);
-
   // Reset and start over
   const handleReset = () => {
+    isAutopilotRunningRef.current = false;
     setCurrentStep('upload');
     setUploadedFile(null);
     setResumeData(null);
@@ -390,7 +352,6 @@ const ResumeOptimizePage: React.FC = () => {
     setModificationLog([]);
     setStats({ accepted: 0, edited: 0, skipped: 0 });
     setHighlightSection(null);
-    setIsDirty(false);
     resetConsecutiveAccepts();
   };
 
@@ -512,7 +473,7 @@ const ResumeOptimizePage: React.FC = () => {
     return (
       <div className="h-full flex">
         {/* Left: Optimization Panel */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="w-[45%] flex flex-col min-w-0">
           {/* Header */}
           <div className="px-6 py-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between bg-white dark:bg-[#18181b]">
             <div className="flex items-center gap-4">
@@ -521,10 +482,20 @@ const ResumeOptimizePage: React.FC = () => {
                 进度: {currentIndex + 1} / {suggestions.length}
               </span>
             </div>
-            <ModeToggle
-              mode={mode}
-              onChange={handleModeChange}
-            />
+            {mode === 'copilot' ? (
+              <button
+                onClick={() => handleModeChange('autopilot')}
+                className="flex items-center gap-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white text-sm font-medium rounded-lg transition-colors"
+              >
+                <Sparkles size={16} />
+                自动修改
+              </button>
+            ) : (
+              <div className="flex items-center gap-2 px-4 py-2 bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400 text-sm font-medium rounded-lg">
+                <Loader2 size={16} className="animate-spin" />
+                自动修改中
+              </div>
+            )}
           </div>
 
           {/* Progress Bar */}
@@ -536,7 +507,7 @@ const ResumeOptimizePage: React.FC = () => {
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 overflow-y-auto scrollbar-hide p-6">
             <div className="max-w-2xl mx-auto">
               {mode === 'copilot' ? (
                 <OptimizationSuggestionCard
@@ -564,12 +535,22 @@ const ResumeOptimizePage: React.FC = () => {
         </div>
 
         {/* Right: Preview */}
-        <div className="w-[500px] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
-          <ResumePreview
-            data={resumeData}
-            templateId={resumeData.meta.templateId}
-            highlightSection={highlightSection}
-          />
+        <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
+          {uploadedFile ? (
+            <DocumentPreview
+              data={resumeData}
+              originalFile={uploadedFile}
+              highlightSection={highlightSection}
+              defaultScale={1.1}
+            />
+          ) : (
+            <ResumePreview
+              data={resumeData}
+              templateId={resumeData.meta.templateId}
+              highlightSection={highlightSection}
+              defaultScale={1.1}
+            />
+          )}
         </div>
       </div>
     );
@@ -586,7 +567,7 @@ const ResumeOptimizePage: React.FC = () => {
     return (
       <div className="h-full flex">
         {/* Left: Summary Panel */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        <div className="w-[45%] flex flex-col min-w-0 overflow-y-auto scrollbar-hide">
           <div className="p-8 max-w-3xl mx-auto w-full">
             {/* Header */}
             <div className="text-center mb-8">
@@ -643,7 +624,7 @@ const ResumeOptimizePage: React.FC = () => {
               <button
                 onClick={() => handleExport('pdf')}
                 disabled={isExporting}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-300 text-white font-medium rounded-xl transition-all"
+                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 h-12 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-300 text-white font-medium rounded-xl transition-all"
               >
                 {isExporting ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -655,37 +636,37 @@ const ResumeOptimizePage: React.FC = () => {
               <button
                 onClick={() => handleExport('docx')}
                 disabled={isExporting}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-green-500 hover:bg-green-600 disabled:bg-green-300 text-white font-medium rounded-xl transition-all"
+                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 h-12 bg-green-500 hover:bg-green-600 disabled:bg-green-300 text-white font-medium rounded-xl transition-all"
               >
                 <FileText className="w-5 h-5" />
                 导出 DOCX
               </button>
               <button
                 onClick={handleReset}
-                className="flex items-center justify-center gap-2 px-4 py-3 bg-zinc-200 hover:bg-zinc-300 dark:bg-white/10 dark:hover:bg-white/20 text-zinc-700 dark:text-zinc-300 rounded-xl transition-all"
+                className="flex items-center justify-center gap-2 px-4 py-3 h-12 bg-zinc-200 hover:bg-zinc-300 dark:bg-white/10 dark:hover:bg-white/20 text-zinc-700 dark:text-zinc-300 rounded-xl transition-all"
                 title="重新开始"
               >
                 <RotateCcw className="w-5 h-5" />
               </button>
             </div>
-
-            {/* Version History */}
-            <div className="mt-8">
-              <VersionHistory
-                currentData={resumeData}
-                onRestore={handleRestoreVersion}
-                isDirty={isDirty}
-              />
-            </div>
           </div>
         </div>
 
         {/* Right: Preview */}
-        <div className="w-[500px] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
-          <ResumePreview
-            data={resumeData}
-            templateId={resumeData.meta.templateId}
-          />
+        <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
+          {uploadedFile ? (
+            <DocumentPreview
+              data={resumeData}
+              originalFile={uploadedFile}
+              defaultScale={1.1}
+            />
+          ) : (
+            <ResumePreview
+              data={resumeData}
+              templateId={resumeData.meta.templateId}
+              defaultScale={1.1}
+            />
+          )}
         </div>
       </div>
     );
@@ -698,28 +679,6 @@ const ResumeOptimizePage: React.FC = () => {
       {currentStep === 'score' && renderScoreStep()}
       {currentStep === 'optimizing' && renderOptimizingStep()}
       {currentStep === 'summary' && renderSummaryStep()}
-
-      {/* Smart mode recommendation toast */}
-      {showSmartRecommend && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-blue-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-4 z-50">
-          <Sparkles className="w-5 h-5" />
-          <span>你已连续接受 3 条建议，要切换到自驾模式自动完成剩余优化吗？</span>
-          <div className="flex gap-2">
-            <button
-              onClick={acceptSmartSwitch}
-              className="px-3 py-1 bg-white text-blue-500 rounded text-sm font-medium hover:bg-zinc-100 transition-colors"
-            >
-              接受
-            </button>
-            <button
-              onClick={dismissSmartSwitch}
-              className="px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded text-sm transition-colors"
-            >
-              取消
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

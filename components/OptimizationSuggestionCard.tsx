@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { OptimizationSuggestion } from '../types/resume';
-import { Check, Edit3, SkipForward, AlertCircle, Info, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, Edit3, SkipForward, Info, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface OptimizationSuggestionCardProps {
   suggestion: OptimizationSuggestion;
@@ -23,7 +23,7 @@ export const OptimizationSuggestionCard: React.FC<OptimizationSuggestionCardProp
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(suggestion.suggested);
-  const [showOriginal, setShowOriginal] = useState(true);
+  const [showReason, setShowReason] = useState(false);
 
   const getPriorityConfig = (priority: string) => {
     switch (priority) {
@@ -90,35 +90,22 @@ export const OptimizationSuggestionCard: React.FC<OptimizationSuggestionCardProp
           <span className="text-2xl" role="img" aria-label={priorityConfig.label}>
             {priorityConfig.icon}
           </span>
-          <div>
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${priorityConfig.bgColor} ${priorityConfig.textColor}`}>
+          <div className="flex items-center gap-2">
+            <span className={`text-sm font-semibold px-2.5 py-1 rounded-full ${priorityConfig.bgColor} ${priorityConfig.textColor}`}>
               {priorityConfig.label}
             </span>
-            <span className="ml-2 text-xs text-zinc-400 dark:text-zinc-500">
+            <span className="text-xs text-zinc-400 dark:text-zinc-500">
               {currentIndex + 1} / {totalCount}
             </span>
           </div>
         </div>
-        <div className="text-xs text-zinc-400 dark:text-zinc-500">
+        <div className="text-base font-medium text-zinc-700 dark:text-zinc-200">
           {suggestion.section}
         </div>
       </div>
 
       {/* Content */}
       <div className="p-6 space-y-4">
-        {/* Current Content */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wide font-medium">
-            <AlertCircle size={12} />
-            <span>当前内容</span>
-          </div>
-          <div className="p-3 bg-zinc-50 dark:bg-white/5 rounded-lg border border-zinc-200 dark:border-white/5">
-            <p className="text-sm text-zinc-700 dark:text-zinc-300 line-through opacity-60">
-              {suggestion.original}
-            </p>
-          </div>
-        </div>
-
         {/* Suggested Content */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -165,7 +152,7 @@ export const OptimizationSuggestionCard: React.FC<OptimizationSuggestionCardProp
             </div>
           ) : (
             <div className="p-3 bg-green-50/50 dark:bg-green-500/5 rounded-lg border border-green-200 dark:border-green-500/20">
-              <p className="text-sm text-zinc-900 dark:text-zinc-100 font-medium">
+              <p className="text-sm text-zinc-900 dark:text-zinc-100 font-medium leading-relaxed">
                 {suggestion.suggested}
               </p>
             </div>
@@ -175,14 +162,14 @@ export const OptimizationSuggestionCard: React.FC<OptimizationSuggestionCardProp
         {/* Reason */}
         <div className="pt-2 border-t border-zinc-100 dark:border-white/5">
           <button
-            onClick={() => setShowOriginal(!showOriginal)}
+            onClick={() => setShowReason(!showReason)}
             className="flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors"
           >
             <Info size={12} />
             <span>改进原因</span>
-            {showOriginal ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            {showReason ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
-          {showOriginal && (
+          {showReason && (
             <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed pl-4 border-l-2 border-zinc-200 dark:border-white/10">
               {suggestion.reason}
             </p>

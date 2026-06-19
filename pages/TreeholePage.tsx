@@ -27,31 +27,32 @@ const TREEHOLE_STARTERS = [
 ];
 
 const TreeholeWelcome = ({ onPick }: { onPick: (prompt: string) => void }) => (
-  <div className="rounded-2xl border border-purple-200/70 bg-white/85 p-5 shadow-sm dark:border-purple-400/20 dark:bg-white/[0.04]">
-    <div className="max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-purple-500 dark:text-purple-300">
-        Safe Space
-      </p>
-      <h1 className="mt-2 text-xl font-semibold text-zinc-950 dark:text-white">
+  <div className="h-1/2 self-start w-full flex flex-col bg-white dark:bg-zinc-900 rounded-2xl border border-purple-200/70 dark:border-purple-400/20 shadow-sm p-4 overflow-y-auto">
+    <div className="mb-3">
+      <h2 className="text-base font-semibold text-zinc-950 dark:text-white">
         先选一个轻一点的入口
-      </h1>
-      <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+      </h2>
+      <p className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-400">
         这里不急着给结论。你可以倾诉压力，也可以把混乱的问题拆成几个可处理的小块。
       </p>
     </div>
-    <div className="mt-4 grid gap-3 md:grid-cols-3">
+    <div className="mt-auto flex flex-col gap-2">
       {TREEHOLE_STARTERS.map(({ title, description, prompt, icon: Icon }) => (
         <button
           key={title}
           type="button"
           onClick={() => onPick(prompt)}
-          className="group rounded-xl border border-zinc-200 bg-white p-4 text-left transition hover:border-purple-300 hover:shadow-md dark:border-white/10 dark:bg-black/20 dark:hover:border-purple-400/40"
+          className="group rounded-xl border border-zinc-200 bg-white p-3 text-left transition hover:border-purple-300 hover:shadow-sm dark:border-white/10 dark:bg-black/20 dark:hover:border-purple-400/40"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple-50 text-purple-600 transition group-hover:bg-purple-100 dark:bg-purple-500/10 dark:text-purple-300">
-            <Icon size={18} />
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-purple-50 text-purple-600 transition group-hover:bg-purple-100 dark:bg-purple-500/10 dark:text-purple-300">
+              <Icon size={16} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</div>
+              <p className="text-xs leading-4 text-zinc-500 dark:text-zinc-400">{description}</p>
+            </div>
           </div>
-          <div className="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">{title}</div>
-          <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{description}</p>
         </button>
       ))}
     </div>
@@ -73,12 +74,12 @@ const TreeholePage: React.FC<{ showPromptHelper?: boolean, profileVersion?: numb
         }
      ];
   });
-  
+
   // 使用 Fancy Defaults
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_FANCY_PROMPTS[AgentId.TREEHOLE_LISTENER]);
 
   const [isTyping, setIsTyping] = useState(false);
-  
+
   // Persist State
   useEffect(() => {
       saveAgentState(AgentId.TREEHOLE_LISTENER, { messages, suggestions });
@@ -93,7 +94,7 @@ const TreeholePage: React.FC<{ showPromptHelper?: boolean, profileVersion?: numb
             const hasWelcome = messages.some(m => m.id.startsWith('welcome-'));
             if (profile && profile.name && !hasWelcome) {
                 const inspiration = getCelebrityInspiration(profile);
-                
+
                 // Reset messages with customized welcome only if it's still near init state
                 if (messages.length <= 1) {
                     setMessages([{
@@ -116,10 +117,10 @@ const TreeholePage: React.FC<{ showPromptHelper?: boolean, profileVersion?: numb
     try {
       const response = await sendMessageToBackend([...messages, userMsg], AgentId.TREEHOLE_LISTENER);
       setMessages(prev => [...prev, {
-        id: (Date.now() + 1).toString(), 
-        role: 'assistant', 
-        content: response.reply, 
-        agentId: AgentId.TREEHOLE_LISTENER, 
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: response.reply,
+        agentId: AgentId.TREEHOLE_LISTENER,
         timestamp: Date.now(),
         suggestions: response.suggestions // Bind AI follow-up suggestions to message
       }]);
@@ -130,20 +131,21 @@ const TreeholePage: React.FC<{ showPromptHelper?: boolean, profileVersion?: numb
     <div className="h-full flex flex-col bg-zinc-50 dark:bg-black relative transition-colors duration-300">
        {/* Ambient Background */}
        <div className="absolute inset-0 bg-gradient-to-b from-purple-100/50 to-transparent dark:from-purple-900/10 dark:to-transparent pointer-events-none z-0"></div>
-       
-       <ChatPanel 
+
+       <ChatPanel
           messages={messages}
           activeAgentId={AgentId.TREEHOLE_LISTENER}
           onSwitchAgent={() => {}}
           onSendMessage={handleSendMessage}
           isTyping={isTyping}
           placeholder="倾诉焦虑，分享秘密..."
-          leftTopContent={<TreeholeWelcome onPick={handleSendMessage} />}
+          rightContent={<TreeholeWelcome onPick={handleSendMessage} />}
           suggestions={suggestions}
           showPromptHelper={showPromptHelper}
-          // No right content -> Centered Single Card layout
           profileVersion={profileVersion}
-          transparent={true} // Enable Transparent Mode
+          transparent={true}
+          rightPanelWidth={30}
+          hideDividers={true}
        />
     </div>
   );

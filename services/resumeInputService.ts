@@ -5,6 +5,8 @@ import {
   ResumeSection,
   ResumeSection as ResumeSectionType,
 } from '../types/resume';
+import { sendMessageToBackend } from './llmService';
+import { AgentId } from '../types';
 
 type ParsedSection = {
   title?: string;
@@ -50,6 +52,58 @@ const cleanText = (value: unknown): string => (
     ? value.replace(/\s+/g, ' ').trim()
     : ''
 );
+
+// Extract common date range patterns (e.g., 2021.10 — 2025.10, 2021年10月 — 至今)
+const DATE_RANGE_PATTERN = /(\d{4}[年.\/\-]\s*\d{1,2}[月]?\s*[—-]\s*(?:\d{4}[年.\/\-]\s*\d{1,2}[月]?|至今|现在|present))|(\d{4}[年.\/\-]\s*\d{1,2}[月]?\s*[—-]\s*\d{4}[年.\/\-]\s*\d{1,2}[月]?)|(\d{4}[年.\/\-]\s*\d{1,2}[月]?\s*[—-]\s*至今)|(\d{4}\.\d{1,2}\s*[—-]\s*\d{4}\.\d{1,2})|(\d{4}\.\d{1,2}\s*[—-]\s*至今)|(\d{4}\.\d{1,2}\s*[—-]\s*现在)/i;
+
+const extractDateRange = (text: string): string | undefined => {
+  const match = text.match(DATE_RANGE_PATTERN);
+  return match ? match[0].replace(/\s+/g, '') : undefined;
+};
+
+// Extract location patterns (e.g., 中国，上海, 英国，伦敦, 美国)
+const LOCATION_PATTERN = /(?:中国|美国|英国|加拿大|澳大利亚|新加坡|日本|德国|法国|[一-龥]{2,}(?:省|市|区|县))(?:[，,]\s*[一-龥]{2,}(?:市|区|县))?/;
+
+const extractLocation = (text: string): string | undefined => {
+  const match = text.match(LOCATION_PATTERN);
+  return match ? match[0].trim() : undefined;
+};
+
+// Parse a raw text line into structured item fields for better template alignment
+const parseItemText = (text: string): {
+  title: string;
+  subtitle?: string;
+  dateRange?: string;
+  location?: string;
+  bullets: Array<{ id: string; raw: string }>;
+} => {
+  let remaining = text;
+
+  // Pull out date range
+  const dateRange = extractDateRange(remaining);
+  if (dateRange) {
+    remaining = remaining.replace(dateRange, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Pull out location
+  const location = extractLocation(remaining);
+  if (location) {
+    remaining = remaining.replace(location, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Split remaining by common separators to get title/subtitle
+  const parts = remaining.split(/[|·•,，]/).map(cleanText).filter(Boolean);
+  const title = parts[0] || remaining.slice(0, 60);
+  const subtitle = parts.length > 1 ? parts.slice(1).join(' · ').slice(0, 80) : undefined;
+
+  return {
+    title,
+    subtitle,
+    dateRange,
+    location,
+    bullets: [],
+  };
+};
 
 const normalizeLines = (text: string): string[] => text
   .split(/\r?\n|[。；;]/)
@@ -103,60 +157,81 @@ export const convertParsedResumeToResumeData = (
   const personalInfo = source.personalInfo ?? {};
   const sectionsSource = source.sections?.length ? source.sections : parseRawTextFallback(rawText);
 
-  const sections = sectionsSource
-    .map((section, sectionIndex): ResumeSectionType | null => {
-      const inferred = inferSection(section.title);
-      const items = (section.items || [])
-        .map((item, itemIndex) => {
-          if (typeof item === 'string') {
-            const text = cleanText(item);
-            if (!text) return null;
+  const sectionsMap = new Map<ResumeSectionType['type'], ResumeSectionType>();
 
-            // 技能类直接作为标题标签展示，避免重复
-            if (inferred.type === 'skills') {
-              return {
-                id: makeId(`${inferred.type}-item`, itemIndex),
-                title: text,
-                bullets: [],
-              };
-            }
+  sectionsSource.forEach((section, sectionIndex) => {
+    const inferred = inferSection(section.title);
+    const existing = sectionsMap.get(inferred.type);
 
-            // 其他类型将整行作为单条 bullet，避免 title + bullet 重复显示
+    const items = (section.items || [])
+      .map((item, itemIndex) => {
+        if (typeof item === 'string') {
+          const text = cleanText(item);
+          if (!text) return null;
+
+          // 技能类直接作为标题标签展示，避免重复
+          if (inferred.type === 'skills') {
             return {
-              id: makeId(`${inferred.type}-item`, itemIndex),
-              title: '',
-              bullets: [{ id: makeId(`${inferred.type}-bullet-${itemIndex}`, 0), raw: text }],
+              id: makeId(`${inferred.type}-item-${sectionIndex}`, itemIndex),
+              title: text,
+              bullets: [],
             };
           }
 
-          const title = cleanText(item.title);
-          const bullets = (item.bullets || [])
-            .map((bullet, bulletIndex) => ({
-              id: makeId(`${inferred.type}-bullet-${itemIndex}`, bulletIndex),
-              raw: cleanText(typeof bullet === 'string' ? bullet : bullet.raw),
-            }))
-            .filter((bullet) => bullet.raw);
+          // 其他类型：若包含日期或地点则解析为结构化条目，否则作为 bullet 避免标题化普通描述
+          const parsed = parseItemText(text);
+          if (parsed.dateRange || parsed.location || parsed.subtitle) {
+            return {
+              id: makeId(`${inferred.type}-item-${sectionIndex}`, itemIndex),
+              title: parsed.title,
+              subtitle: parsed.subtitle,
+              dateRange: parsed.dateRange,
+              location: parsed.location,
+              bullets: parsed.bullets,
+            };
+          }
 
-          if (!title && bullets.length === 0) return null;
           return {
-            id: makeId(`${inferred.type}-item`, itemIndex),
-            title: title || bullets[0]?.raw.slice(0, 42) || DEFAULT_SECTION_TITLES[inferred.type],
-            subtitle: cleanText(item.subtitle) || undefined,
-            bullets,
+            id: makeId(`${inferred.type}-item-${sectionIndex}`, itemIndex),
+            title: '',
+            bullets: [{ id: makeId(`${inferred.type}-bullet-${sectionIndex}-${itemIndex}`, 0), raw: text }],
           };
-        })
-        .filter((item): item is NonNullable<typeof item> => Boolean(item));
+        }
 
-      if (items.length === 0) return null;
+        const title = cleanText(item.title);
+        const bullets = (item.bullets || [])
+          .map((bullet, bulletIndex) => ({
+            id: makeId(`${inferred.type}-bullet-${sectionIndex}-${itemIndex}`, bulletIndex),
+            raw: cleanText(typeof bullet === 'string' ? bullet : bullet.raw),
+          }))
+          .filter((bullet) => bullet.raw);
 
-      return {
-        id: inferred.type,
+        if (!title && bullets.length === 0) return null;
+        return {
+          id: makeId(`${inferred.type}-item-${sectionIndex}`, itemIndex),
+          title: title || bullets[0]?.raw.slice(0, 42) || DEFAULT_SECTION_TITLES[inferred.type],
+          subtitle: cleanText(item.subtitle) || undefined,
+          bullets,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+    if (items.length === 0) return;
+
+    if (existing) {
+      // Merge items from duplicate sections to avoid duplication in UI
+      existing.items.push(...items);
+    } else {
+      sectionsMap.set(inferred.type, {
+        id: `${inferred.type}-${sectionIndex}`,
         type: inferred.type,
         title: inferred.title,
         items,
-      };
-    })
-    .filter((section): section is ResumeSectionType => Boolean(section));
+      });
+    }
+  });
+
+  const sections = Array.from(sectionsMap.values());
 
   const firstLine = lines.find((line) => !/@/.test(line) && !/\d{7,}/.test(line));
 
@@ -293,27 +368,76 @@ const collectOptimizableLines = (resumeData: ResumeData) => {
 
 const hasMetric = (text: string) => /\d+%|\d+\s*(人|次|个|万|千|小时|天|月|年|元|k|K)|GPA|DAU|UV|PV/i.test(text);
 
-export const buildOptimizationSuggestions = (resumeData: ResumeData): OptimizationSuggestion[] => (
-  collectOptimizableLines(resumeData).slice(0, 8).map((line, index) => {
-    const metricAwareSuggestion = hasMetric(line.original)
-      ? `${line.original}。建议进一步补充你的具体角色、使用的方法和该结果对应的业务场景。`
-      : `${line.original}。建议补充具体行动、使用工具、协作对象和可验证结果；如有真实指标，再写入性能提升比例、用户增长或转化变化。`;
+// Use LLM to rewrite a resume bullet into a more specific, impactful version
+export const rewriteResumeBullet = async (
+  original: string,
+  section: string,
+): Promise<string> => {
+  const prompt = `你是一名资深简历优化专家。请针对以下简历内容，给出一个更具体、更有影响力的改写版本。
 
-    return {
-      id: `real-suggestion-${index + 1}`,
-      priority: index < 2 ? 'high' : index < 5 ? 'medium' : 'low',
-      section: line.section,
-      sectionId: line.sectionId,
-      itemIndex: line.itemIndex,
-      bulletIndex: line.bulletIndex,
-      original: line.original,
-      suggested: metricAwareSuggestion,
-      reason: hasMetric(line.original)
-        ? '原文已经包含可验证信息，优化重点是补清个人贡献和业务语境。'
-        : '原文来自你的简历，但缺少可验证结果；应提示补充真实指标，而不是替你编造数字。',
-    };
-  })
-);
+要求：
+1. 保留原文的核心事实，不编造不存在的经历或数据
+2. 使用强有力的行动动词开头
+3. 尽可能补充具体的工具、方法、协作对象
+4. 对于可量化的成果，用占位符如[具体数字]提示用户补充真实数据，不要编造数字
+5. 不要添加空话、套话、解释、总结或序号
+6. 只输出改写后的最终文本，一句完整的话，不要分段
+
+原文（所属章节：${section}）：
+${original}
+
+改写后：`;
+
+  try {
+    const response = await sendMessageToBackend(
+      [{ id: 'resume-optimizer-prompt', role: 'user', content: prompt, timestamp: Date.now() }],
+      AgentId.RESUME_OPTIMIZER,
+      undefined,
+      undefined,
+      '/chat',
+    );
+    return cleanText(response.reply) || fallbackSuggestion(original, section);
+  } catch (error) {
+    console.error('LLM rewrite failed:', error);
+    return fallbackSuggestion(original, section);
+  }
+};
+
+const fallbackSuggestion = (original: string, section: string): string => {
+  if (hasMetric(original)) {
+    return `${original}。建议进一步补充你的具体角色、使用的方法和该结果对应的业务场景。`;
+  }
+  return `${original}。建议补充具体行动、使用工具、协作对象和可验证结果；如有真实指标，再写入性能提升比例、用户增长或转化变化。`;
+};
+
+export const buildOptimizationSuggestions = async (
+  resumeData: ResumeData,
+  rewriteFn: (original: string, section: string) => Promise<string> = rewriteResumeBullet,
+): Promise<OptimizationSuggestion[]> => {
+  const lines = collectOptimizableLines(resumeData).slice(0, 8);
+
+  const suggestions = await Promise.all(
+    lines.map(async (line, index): Promise<OptimizationSuggestion> => {
+      const suggested = await rewriteFn(line.original, line.section);
+
+      return {
+        id: `real-suggestion-${index + 1}`,
+        priority: (index < 2 ? 'high' : index < 5 ? 'medium' : 'low') as OptimizationSuggestion['priority'],
+        section: line.section,
+        sectionId: line.sectionId,
+        itemIndex: line.itemIndex,
+        bulletIndex: line.bulletIndex,
+        original: line.original,
+        suggested,
+        reason: hasMetric(line.original)
+          ? '原文已经包含可验证信息，优化重点是补清个人贡献和业务语境。'
+          : '原文来自你的简历，但缺少可验证结果；已使用行动动词和具体维度改写，请用真实数字替换[具体数字]占位符。',
+      };
+    }),
+  );
+
+  return suggestions;
+};
 
 export const calculateResumeScore = (resumeData: ResumeData, jobDescription = ''): ResumeScore => {
   const lines = collectOptimizableLines(resumeData);

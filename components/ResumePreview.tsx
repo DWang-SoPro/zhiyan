@@ -1,15 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, Eye, Loader2, ZoomIn, ZoomOut, RotateCcw, FileText } from 'lucide-react';
+import { Loader2, ZoomIn, ZoomOut, RotateCcw, Eye } from 'lucide-react';
 import { ResumeData } from '../types/resume';
-import { exportResume } from '../services/exportService';
 import { TEMPLATE_REGISTRY } from './templates';
-import { trackExport } from '../services/analyticsService';
 
 interface ResumePreviewProps {
   data: ResumeData;
   templateId?: string;
   isLoading?: boolean;
   highlightSection?: string | null;
+  defaultScale?: number;
 }
 
 export const ResumePreview: React.FC<ResumePreviewProps> = ({
@@ -17,13 +16,12 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
   templateId = 'classic',
   isLoading = false,
   highlightSection = null,
+  defaultScale = 0.85,
 }) => {
-  const [scale, setScale] = useState(0.85);
+  const [scale, setScale] = useState(defaultScale);
   const [isDragging, setIsDragging] = useState(false);
   const [startPos, setStartPos] = useState({ x: 0, y: 0 });
   const [scrollPos, setScrollPos] = useState({ left: 0, top: 0 });
-  const [exporting, setExporting] = useState(false);
-  const [exportFormat, setExportFormat] = useState<'pdf' | 'docx' | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -33,23 +31,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
   const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.1, 2.0));
   const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.1, 0.4));
-  const handleResetZoom = () => setScale(0.85);
-
-  const handleExport = async (format: 'pdf' | 'docx') => {
-    if (exporting) return;
-    setExporting(true);
-    setExportFormat(format);
-    try {
-      trackExport(format);
-      await exportResume(format, data, templateId);
-    } catch (error) {
-      console.error('Export failed:', error);
-      alert(`导出 ${format.toUpperCase()} 失败，请重试`);
-    } finally {
-      setExporting(false);
-      setExportFormat(null);
-    }
-  };
+  const handleResetZoom = () => setScale(defaultScale);
 
   // Drag to pan handlers
   const onMouseDown = (e: React.MouseEvent) => {
@@ -103,15 +85,15 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
         <div className="flex items-center gap-2">
           {/* Zoom Controls */}
-          <div className="flex items-center gap-1 mr-2 bg-slate-50 dark:bg-black/30 rounded-lg p-0.5 border border-slate-200 dark:border-white/5">
+          <div className="flex items-center gap-1 bg-slate-50 dark:bg-black/30 rounded-lg p-0.5 border border-slate-200 dark:border-white/5">
             <button
               onClick={handleZoomOut}
               className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors"
               title="缩小 (Ctrl+Wheel)"
             >
-              <ZoomOut size={14} />
+              <ZoomOut size={16} />
             </button>
-            <span className="text-[10px] w-8 text-center text-zinc-500 dark:text-neutral-500 font-mono">
+            <span className="text-sm w-12 text-center text-zinc-600 dark:text-neutral-300 font-medium">
               {Math.round(scale * 100)}%
             </span>
             <button
@@ -119,48 +101,14 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
               className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors"
               title="放大 (Ctrl+Wheel)"
             >
-              <ZoomIn size={14} />
+              <ZoomIn size={16} />
             </button>
             <button
               onClick={handleResetZoom}
               className="p-1.5 text-zinc-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors border-l border-slate-200 dark:border-white/5 ml-1"
               title="重置"
             >
-              <RotateCcw size={14} />
-            </button>
-          </div>
-
-          {/* Export Buttons */}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => handleExport('pdf')}
-              disabled={exporting}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-400 text-white rounded-lg text-xs transition-colors disabled:cursor-not-allowed"
-            >
-              {exporting && exportFormat === 'pdf' ? (
-                <Loader2 size={12} className="animate-spin" />
-              ) : (
-                <Download size={12} />
-              )}
-              <span className="hidden sm:inline">
-                {exporting && exportFormat === 'pdf' ? '导出中...' : 'PDF'}
-              </span>
-              <span className="sm:hidden">PDF</span>
-            </button>
-            <button
-              onClick={() => handleExport('docx')}
-              disabled={exporting}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500 hover:bg-green-600 disabled:bg-green-400 text-white rounded-lg text-xs transition-colors disabled:cursor-not-allowed"
-            >
-              {exporting && exportFormat === 'docx' ? (
-                <Loader2 size={12} className="animate-spin" />
-              ) : (
-                <FileText size={12} />
-              )}
-              <span className="hidden sm:inline">
-                {exporting && exportFormat === 'docx' ? '导出中...' : 'DOCX'}
-              </span>
-              <span className="sm:hidden">DOCX</span>
+              <RotateCcw size={16} />
             </button>
           </div>
         </div>
@@ -179,7 +127,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
         onWheel={onWheel}
       >
         <div
-          className="transition-all duration-75 ease-out shrink-0"
+          className="relative shrink-0"
           style={{
             width: `${210 * scale}mm`,
             minHeight: `${297 * scale}mm`,
@@ -188,12 +136,11 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
           <div
             ref={contentRef}
             id="resume-preview"
-            className="bg-white shadow-xl dark:shadow-2xl origin-top-left relative"
+            className="absolute top-0 left-0 bg-white shadow-xl dark:shadow-2xl origin-top-left"
             style={{
               width: '210mm',
               minHeight: '297mm',
               transform: `scale(${scale})`,
-              aspectRatio: '210/297',
             }}
           >
             {/* Loading Overlay */}

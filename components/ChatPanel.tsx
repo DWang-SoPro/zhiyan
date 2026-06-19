@@ -41,8 +41,10 @@ interface ChatPanelProps {
   showPromptHelper?: boolean;
   onUndo?: () => void;
   profileVersion?: number;
-  transparent?: boolean; 
-  
+  transparent?: boolean;
+  rightPanelWidth?: number;
+  hideDividers?: boolean;
+
   // Mobile Specific Props
   mobileTabs?: MobileTab[]; 
   activeMobileTab?: string; // Controlled state
@@ -172,6 +174,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onUndo,
   profileVersion = 0,
   transparent = false,
+  rightPanelWidth = 55,
+  hideDividers = false,
   mobileTabs,
   activeMobileTab: controlledActiveTab,
   onMobileTabChange,
@@ -203,7 +207,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       }
   };
 
-  const [rightPanelPercentage, setRightPanelPercentage] = useState(55); 
+  const [rightPanelPercentage, setRightPanelPercentage] = useState(rightPanelWidth);
+
+  useEffect(() => {
+    setRightPanelPercentage(rightPanelWidth);
+  }, [rightPanelWidth]); 
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -256,7 +264,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         <div 
             className={`
                 flex flex-col h-full relative transition-all duration-300
-                ${!isDesktop ? 'w-full' : 'bg-white dark:bg-black border-r border-zinc-200 dark:border-white/5'}
+                ${!isDesktop ? 'w-full' : `bg-white dark:bg-black ${hideDividers ? '' : 'border-r border-zinc-200 dark:border-white/5'}`}
                 ${shouldShowChat ? 'flex' : 'hidden'}
                 ${!rightContent ? 'w-full max-w-4xl mx-auto border-x border-zinc-200 dark:border-white/5' : 'md:w-[auto]'}
             `}
@@ -373,7 +381,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         </div>
 
         {/* Resizer Handle (Desktop Only) */}
-        {shouldShowRightPanel && (
+        {shouldShowRightPanel && !hideDividers && (
            <div className="hidden md:flex w-[1px] bg-zinc-200 dark:bg-white/10 relative z-20 items-center justify-center group cursor-col-resize hover:w-1 hover:bg-blue-400 dark:hover:bg-white/20 transition-all">
            </div>
         )}
@@ -404,7 +412,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       </div>
 
       {/* Input Area - Static Footer */}
-      <div className={`shrink-0 z-50 w-full flex justify-center px-2 md:px-4 pb-2 md:pb-4 pt-2 bg-white/80 dark:bg-black/80 backdrop-blur-sm border-t border-zinc-100 dark:border-white/5`}>
+      <div className={`shrink-0 z-50 w-full flex justify-center px-2 md:px-4 pb-2 md:pb-4 pt-2 bg-white/80 dark:bg-black/80 backdrop-blur-sm ${hideDividers ? '' : 'border-t border-zinc-100 dark:border-white/5'}`}>
          <div className="w-full max-w-3xl flex flex-col items-center gap-2">
             
             {/* Mobile Tab Switcher (Floating Pill) */}
