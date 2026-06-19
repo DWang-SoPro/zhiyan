@@ -10,7 +10,7 @@
   - 上传简历：支持 PDF/DOCX，AI 自动解析为结构化简历数据。
   - 简历评分：从岗位匹配、内容完整、表达专业、经历亮点、格式规范五个维度打分。
   - 逐条优化：AI 针对每处问题给出建议，用户可选择采纳、编辑或跳过。
-  - 预览与导出：实时预览优化后的简历，支持导出 PDF/DOCX。
+  - 预览与导出：实时生成 PDF/DOCX 文档预览，还原文档版式并随修改即时更新，支持导出 PDF/DOCX。
 - 机会矩阵：根据用户画像和目标条件辅助匹配岗位机会。
 - 树洞时刻：提供轻量的情绪支持、选择梳理和模拟对话。
 
@@ -186,7 +186,9 @@ sudo systemctl reload nginx
 .
 ├── App.tsx                  # 应用路由和整体布局
 ├── components/              # 通用组件与业务组件
-│   └── career/              # 职业规划评估、报告、雷达图等组件
+│   ├── career/              # 职业规划评估、报告、雷达图等组件
+│   ├── DocumentPreview.tsx  # 简历优化实时 PDF/DOCX 文档预览
+│   └── templates/           # 简历导出模板（Classic / Modern / TwoColumn / Academic）
 ├── constants/               # 业务常量和测评数据
 ├── hooks/                   # React hooks
 ├── i18n/                    # 多语言资源

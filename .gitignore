@@ -42,6 +42,18 @@ lerna-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editor history
+.history/
+*.code-workspace
+
+# Cache
+.eslintcache
+.stylelintcache
+.parcel-cache
+.turbo
 
 # Testing
 coverage/
@@ -54,6 +66,9 @@ coverage/
 # Runtime data
 server/data/*.sqlite
 server/data/*.sqlite-*
+*.pid
+*.seed
+*.pid.lock
 
 # Misc
 *.log
