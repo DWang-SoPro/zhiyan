@@ -18,7 +18,6 @@ import { ModificationLog } from '../components/ModificationLog';
 import { OptimizationSuggestionCard } from '../components/OptimizationSuggestionCard';
 import { ScoreReport } from '../components/ScoreReport';
 import { ResumePreview } from '../components/ResumePreview';
-import { DocumentPreview } from '../components/DocumentPreview';
 import { OriginalPDFPreview } from '../components/OriginalPDFPreview';
 import { OriginalDocxPreview } from '../components/OriginalDocxPreview';
 import { FileUpload } from '../components/shared/FileUpload';
@@ -608,21 +607,12 @@ const ResumeOptimizePage: React.FC = () => {
 
         {/* Right: Preview */}
         <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
-          {uploadedFile ? (
-            <DocumentPreview
-              data={resumeData}
-              originalFile={uploadedFile}
-              highlightSection={highlightSection}
-              defaultScale={1.1}
-            />
-          ) : (
-            <ResumePreview
-              data={resumeData}
-              templateId={resumeData.meta.templateId}
-              highlightSection={highlightSection}
-              defaultScale={1.1}
-            />
-          )}
+          <ResumePreview
+            data={resumeData}
+            templateId={resumeData.meta.templateId}
+            highlightSection={highlightSection}
+            defaultScale={0.85}
+          />
         </div>
       </div>
     );
@@ -726,19 +716,11 @@ const ResumeOptimizePage: React.FC = () => {
 
         {/* Right: Preview */}
         <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
-          {uploadedFile ? (
-            <DocumentPreview
-              data={resumeData}
-              originalFile={uploadedFile}
-              defaultScale={1.1}
-            />
-          ) : (
-            <ResumePreview
-              data={resumeData}
-              templateId={resumeData.meta.templateId}
-              defaultScale={1.1}
-            />
-          )}
+          <ResumePreview
+            data={resumeData}
+            templateId={resumeData.meta.templateId}
+            defaultScale={0.85}
+          />
         </div>
       </div>
     );

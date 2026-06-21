@@ -36,6 +36,50 @@ async function getHtml2Pdf() {
   return (module.default || module) as typeof import('html2pdf.js');
 }
 
+function createPdfCaptureElement(source: HTMLElement): { element: HTMLElement; cleanup: () => void } {
+  const wrapper = document.createElement('div');
+  wrapper.setAttribute('data-pdf-export-clone', 'true');
+  wrapper.style.position = 'fixed';
+  wrapper.style.left = '-10000px';
+  wrapper.style.top = '0';
+  wrapper.style.width = '210mm';
+  wrapper.style.background = '#ffffff';
+  wrapper.style.color = '#000000';
+  wrapper.style.pointerEvents = 'none';
+  wrapper.style.zIndex = '-1';
+
+  const clone = source.cloneNode(true) as HTMLElement;
+  clone.removeAttribute('id');
+  clone.style.position = 'static';
+  clone.style.left = 'auto';
+  clone.style.top = 'auto';
+  clone.style.transform = 'none';
+  clone.style.transformOrigin = 'top left';
+  clone.style.boxShadow = 'none';
+  clone.style.width = '210mm';
+  clone.style.minHeight = '0';
+  clone.style.height = 'auto';
+  clone.style.background = '#ffffff';
+  clone.style.color = '#000000';
+
+  clone.querySelectorAll<HTMLElement>('*').forEach((node) => {
+    if (node.style.minHeight) node.style.minHeight = '0';
+    if (node.style.height === '100%') node.style.height = 'auto';
+    if (node.style.transform) node.style.transform = 'none';
+    if (node.style.boxShadow) node.style.boxShadow = 'none';
+  });
+
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
+
+  return {
+    element: clone,
+    cleanup: () => {
+      wrapper.remove();
+    },
+  };
+}
+
 // PDF Export using html2pdf.js
 export async function exportToPdf(
   resumeData: ResumeData,
@@ -163,6 +207,8 @@ export async function generatePdfBlob(
     throw new Error('Resume element not found');
   }
 
+  const capture = createPdfCaptureElement(element);
+
   const opt = {
     margin: 0,
     image: { type: 'jpeg' as const, quality: 0.98 },
@@ -178,8 +224,12 @@ export async function generatePdfBlob(
     },
   };
 
-  const html2pdf = await getHtml2Pdf();
-  return html2pdf().set(opt).from(element).output('blob');
+  try {
+    const html2pdf = await getHtml2Pdf();
+    return html2pdf().set(opt).from(capture.element).output('blob');
+  } finally {
+    capture.cleanup();
+  }
 }
 
 // Format date for filename
