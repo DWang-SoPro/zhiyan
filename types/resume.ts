@@ -115,6 +115,8 @@ export interface OptimizationSuggestion {
   original: string;
   suggested: string;
   reason: string;
+  rewriteStatus?: 'pending' | 'ready' | 'error';
+  errorMessage?: string;
 }
 
 // Modification log entry

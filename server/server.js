@@ -35,6 +35,7 @@ app.use(helmet({
             scriptSrc: ["'self'", "'unsafe-inline'"],
             styleSrc: ["'self'", "'unsafe-inline'"],
             imgSrc: ["'self'", "data:", "https:"],
+            workerSrc: ["'self'", "blob:"],
         },
     },
     crossOriginEmbedderPolicy: false,

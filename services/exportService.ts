@@ -10,7 +10,33 @@ function autoSaveVersion(resumeData: ResumeData, format: 'pdf' | 'docx'): void {
   }
 }
 
-// PDF Export using html2pdf.js (CDN)
+export function escapeHtmlForExport(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toSafeNumber(value: unknown): number {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : 0;
+}
+
+function getProgressWidth(actual: unknown, required: unknown): number {
+  const requiredValue = toSafeNumber(required);
+  if (requiredValue <= 0) return 0;
+  return Math.min(100, Math.max(0, (toSafeNumber(actual) / requiredValue) * 100));
+}
+
+async function getHtml2Pdf() {
+  const module = await import('html2pdf.js');
+  return (module.default || module) as typeof import('html2pdf.js');
+}
+
+// PDF Export using html2pdf.js
 export async function exportToPdf(
   resumeData: ResumeData,
   templateId: string,
@@ -132,10 +158,6 @@ export async function generateDocxBlob(resumeData: ResumeData): Promise<Blob> {
 export async function generatePdfBlob(
   elementId: string = 'resume-preview'
 ): Promise<Blob> {
-  if (!(window as any).html2pdf) {
-    await loadHtml2Pdf();
-  }
-
   const element = document.getElementById(elementId);
   if (!element) {
     throw new Error('Resume element not found');
@@ -143,36 +165,21 @@ export async function generatePdfBlob(
 
   const opt = {
     margin: 0,
-    image: { type: 'jpeg', quality: 0.98 },
+    image: { type: 'jpeg' as const, quality: 0.98 },
     html2canvas: {
       scale: 2,
       useCORS: true,
       logging: false,
     },
     jsPDF: {
-      unit: 'mm',
-      format: 'a4',
-      orientation: 'portrait'
+      unit: 'mm' as const,
+      format: 'a4' as const,
+      orientation: 'portrait' as const,
     },
   };
 
-  return (window as any).html2pdf().set(opt).from(element).output('blob');
-}
-
-// Helper to load html2pdf from CDN
-function loadHtml2Pdf(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if ((window as any).html2pdf) {
-      resolve();
-      return;
-    }
-    
-    const script = document.createElement('script');
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Failed to load html2pdf'));
-    document.head.appendChild(script);
-  });
+  const html2pdf = await getHtml2Pdf();
+  return html2pdf().set(opt).from(element).output('blob');
 }
 
 // Format date for filename
@@ -215,10 +222,6 @@ export async function exportDiagnosisReport(
 ): Promise<void> {
   onProgress?.(10);
   
-  if (!(window as any).html2pdf) {
-    await loadHtml2Pdf();
-  }
-  
   onProgress?.(30);
 
   const container = document.createElement('div');
@@ -239,12 +242,13 @@ export async function exportDiagnosisReport(
   };
 
   const scoreColor = getScoreColor(diagnosis.overallScore);
+  const safeUserName = escapeHtmlForExport(userName);
 
   container.innerHTML = `
     <div style="border-bottom: 2px solid #e4e4e7; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: flex-end;">
       <div>
         <h1 style="margin: 0; font-size: 28px; font-weight: bold; color: #09090b;">CareerAI 简历诊断报告</h1>
-        <p style="margin: 8px 0 0 0; color: #71717a; font-size: 14px;">候选人: ${userName} | 诊断日期: ${formatDate(new Date())}</p>
+        <p style="margin: 8px 0 0 0; color: #71717a; font-size: 14px;">候选人: ${safeUserName} | 诊断日期: ${formatDate(new Date())}</p>
       </div>
     </div>
 
@@ -273,12 +277,12 @@ export async function exportDiagnosisReport(
         <tbody>
           ${diagnosis.radarData.map(d => `
             <tr>
-              <td style="padding: 12px; border: 1px solid #e4e4e7; font-size: 14px;">${d.name}</td>
-              <td style="padding: 12px; text-align: center; border: 1px solid #e4e4e7; font-size: 14px;">${d.required}</td>
-              <td style="padding: 12px; text-align: center; border: 1px solid #e4e4e7; font-size: 14px; color: ${d.actual < d.required ? '#f43f5e' : '#10b981'}; font-weight: 500;">${d.actual}</td>
+              <td style="padding: 12px; border: 1px solid #e4e4e7; font-size: 14px;">${escapeHtmlForExport(d.name)}</td>
+              <td style="padding: 12px; text-align: center; border: 1px solid #e4e4e7; font-size: 14px;">${toSafeNumber(d.required)}</td>
+              <td style="padding: 12px; text-align: center; border: 1px solid #e4e4e7; font-size: 14px; color: ${toSafeNumber(d.actual) < toSafeNumber(d.required) ? '#f43f5e' : '#10b981'}; font-weight: 500;">${toSafeNumber(d.actual)}</td>
               <td style="padding: 12px; border: 1px solid #e4e4e7; font-size: 14px;">
                 <div style="width: 100%; height: 6px; background: #e4e4e7; border-radius: 3px; overflow: hidden; margin-bottom: 4px;">
-                  <div style="width: ${Math.min(100, (d.actual/d.required)*100)}%; height: 100%; background: ${d.actual < d.required ? '#f43f5e' : '#10b981'};"></div>
+                  <div style="width: ${getProgressWidth(d.actual, d.required)}%; height: 100%; background: ${toSafeNumber(d.actual) < toSafeNumber(d.required) ? '#f43f5e' : '#10b981'};"></div>
                 </div>
               </td>
             </tr>
@@ -293,7 +297,7 @@ export async function exportDiagnosisReport(
       <div style="margin-bottom: 12px;">
         <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #10b981;">✅ 已掌握的核心技能</h4>
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          ${diagnosis.skillGap.matched.map(s => `<span style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${s.name}</span>`).join('')}
+          ${diagnosis.skillGap.matched.map(s => `<span style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${escapeHtmlForExport(s.name)}</span>`).join('')}
         </div>
       </div>
       ` : ''}
@@ -301,7 +305,7 @@ export async function exportDiagnosisReport(
       <div style="margin-bottom: 12px;">
         <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #f59e0b;">⚠️ 有待加强的技能</h4>
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          ${diagnosis.skillGap.weak.map(s => `<span style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${s.name}</span>`).join('')}
+          ${diagnosis.skillGap.weak.map(s => `<span style="background: #fffbeb; color: #d97706; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${escapeHtmlForExport(s.name)}</span>`).join('')}
         </div>
       </div>
       ` : ''}
@@ -309,7 +313,7 @@ export async function exportDiagnosisReport(
       <div style="margin-bottom: 12px;">
         <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #f43f5e;">❌ 缺失的关键技能</h4>
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          ${diagnosis.skillGap.missing.map(s => `<span style="background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${s.name}</span>`).join('')}
+          ${diagnosis.skillGap.missing.map(s => `<span style="background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; padding: 4px 10px; border-radius: 16px; font-size: 13px;">${escapeHtmlForExport(s.name)}</span>`).join('')}
         </div>
       </div>
       ` : ''}
@@ -320,7 +324,7 @@ export async function exportDiagnosisReport(
       <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; padding: 20px;">
         <ul style="margin: 0; padding-left: 20px; color: #4c0519;">
           ${diagnosis.priorityImprovements.map(imp => `
-            <li style="margin-bottom: 12px; font-size: 14px; line-height: 1.6;">${imp}</li>
+            <li style="margin-bottom: 12px; font-size: 14px; line-height: 1.6;">${escapeHtmlForExport(imp)}</li>
           `).join('')}
         </ul>
       </div>
@@ -332,13 +336,13 @@ export async function exportDiagnosisReport(
       <div style="display: flex; flex-direction: column; gap: 16px;">
         ${diagnosis.experienceCorrelation.map(exp => `
           <div style="border: 1px solid #e4e4e7; border-radius: 8px; padding: 16px;">
-            <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #09090b;">${exp.requirement}</h4>
+            <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #09090b;">${escapeHtmlForExport(exp.requirement)}</h4>
             <div style="margin-bottom: 8px; font-size: 13px;">
               <span style="color: #52525b;">匹配度: </span>
-              <strong style="color: ${exp.matchScore >= 80 ? '#10b981' : exp.matchScore >= 60 ? '#f59e0b' : '#f43f5e'}">${exp.matchScore}%</strong>
+              <strong style="color: ${toSafeNumber(exp.matchScore) >= 80 ? '#10b981' : toSafeNumber(exp.matchScore) >= 60 ? '#f59e0b' : '#f43f5e'}">${toSafeNumber(exp.matchScore)}%</strong>
             </div>
             <p style="margin: 0; font-size: 13px; color: #71717a; line-height: 1.5; background: #f4f4f5; padding: 10px; border-radius: 6px;">
-              💡 ${exp.suggestion}
+              💡 ${escapeHtmlForExport(exp.suggestion)}
             </p>
           </div>
         `).join('')}
@@ -353,14 +357,15 @@ export async function exportDiagnosisReport(
   
   try {
     const opt = {
-      margin: [15, 15, 15, 15],
-      filename: `诊断报告_${userName}_${formatDate(new Date())}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
+      margin: [15, 15, 15, 15] as [number, number, number, number],
+      filename: `诊断报告_${String(userName || '用户').replace(/[\\/:*?"<>|]/g, '_')}_${formatDate(new Date())}.pdf`,
+      image: { type: 'jpeg' as const, quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true, logging: false },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
     };
     
-    await (window as any).html2pdf().set(opt).from(container).save();
+    const html2pdf = await getHtml2Pdf();
+    await html2pdf().set(opt).from(container).save();
     onProgress?.(100);
   } finally {
     document.body.removeChild(container);

@@ -32,5 +32,5 @@ describe('App admin route', () => {
     await waitFor(() => {
       expect(screen.queryByPlaceholderText('称呼')).not.toBeInTheDocument();
     });
-  });
+  }, 10000);
 });

@@ -7,6 +7,7 @@ import path from 'node:path';
 
 const { createAuthRouter } = require('../../server/authRoutes');
 const { createAuthStore } = require('../../server/authStore');
+const { getSeedAdminConfig } = require('../../server/authRoutes');
 
 function createApp(store: unknown) {
   const app = express();
@@ -16,6 +17,7 @@ function createApp(store: unknown) {
 }
 
 describe('auth api', () => {
+  const originalEnv = { ...process.env };
   let tempDir: string;
   let dbPath: string;
   let app: express.Application;
@@ -34,6 +36,7 @@ describe('auth api', () => {
   afterEach(() => {
     store.close();
     fs.rmSync(tempDir, { recursive: true, force: true });
+    process.env = { ...originalEnv };
   });
 
   it('registers a user and returns the current user for the issued token', async () => {
@@ -43,6 +46,7 @@ describe('auth api', () => {
       .expect(201);
 
     expect(register.body.token).toEqual(expect.any(String));
+    expect(register.headers['set-cookie']?.[0]).toContain('HttpOnly');
     expect(register.body.user).toMatchObject({
       email: 'ada@example.com',
       name: 'Ada',
@@ -57,6 +61,54 @@ describe('auth api', () => {
     expect(me.body.user).toMatchObject({
       email: 'ada@example.com',
       name: 'Ada',
+    });
+  });
+
+  it('authenticates /me with the HttpOnly session cookie', async () => {
+    const register = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'cookie@example.com', password: 'correct-horse-1', name: 'Cookie User' })
+      .expect(201);
+
+    const cookie = register.headers['set-cookie'];
+    expect(cookie?.[0]).toContain('HttpOnly');
+
+    const me = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+
+    expect(me.body.user).toMatchObject({
+      email: 'cookie@example.com',
+      name: 'Cookie User',
+    });
+  });
+
+  it('rejects unsafe admin seed passwords in production', () => {
+    process.env = {
+      ...originalEnv,
+      NODE_ENV: 'production',
+      ADMIN_EMAIL: 'admin@example.com',
+      ADMIN_PASSWORD: 'Admin123456!',
+      ADMIN_NAME: 'Admin',
+    };
+
+    expect(() => getSeedAdminConfig()).toThrow(/unsafe/i);
+  });
+
+  it('accepts explicit strong admin seed credentials in production', () => {
+    process.env = {
+      ...originalEnv,
+      NODE_ENV: 'production',
+      ADMIN_EMAIL: 'admin@example.com',
+      ADMIN_PASSWORD: 'A-long-unique-admin-password-2026!',
+      ADMIN_NAME: 'Admin',
+    };
+
+    expect(getSeedAdminConfig()).toEqual({
+      email: 'admin@example.com',
+      password: 'A-long-unique-admin-password-2026!',
+      name: 'Admin',
     });
   });
 
@@ -79,6 +131,7 @@ describe('auth api', () => {
       .send({ email: 'admin@example.com', password: 'Admin123456!' })
       .expect(200);
 
+    expect(login.headers['set-cookie']?.[0]).toContain('HttpOnly');
     expect(login.body.user).toMatchObject({
       email: 'admin@example.com',
       role: 'admin',

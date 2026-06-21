@@ -3,9 +3,17 @@
   "version": "1.0.0",
   "description": "CareerAI Fullstack Application",
   "main": "server/server.js",
+  "engines": {
+    "node": ">=22.5.0",
+    "pnpm": ">=8"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check": "pnpm run check:types && pnpm run check:server && pnpm run test",
+    "check:types": "tsc --noEmit",
+    "check:server": "node scripts/check-server-syntax.mjs",
+    "ci": "pnpm run check && pnpm run build",
     "server": "node server/server.js",
     "start:all": "concurrently \"pnpm run server\" \"vite\"",
     "start": "node server/server.js",
@@ -28,6 +36,7 @@
     "express": "^4.18.2",
     "express-rate-limit": "^8.3.2",
     "helmet": "^8.1.0",
+    "html2pdf.js": "^0.14.0",
     "isomorphic-dompurify": "^3.7.1",
     "lucide-react": "^0.344.0",
     "mammoth": "^1.12.0",

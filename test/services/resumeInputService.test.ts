@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildOptimizationSuggestions, convertParsedResumeToResumeData } from '../../services/resumeInputService';
+import {
+  buildOptimizationSuggestionStubs,
+  buildOptimizationSuggestions,
+  convertParsedResumeToResumeData,
+  resolveOptimizationSuggestion,
+} from '../../services/resumeInputService';
 
 describe('resume input service', () => {
   const parsedResume = {
@@ -50,5 +55,22 @@ describe('resume input service', () => {
     expect(suggestions.some((item) => item.original.includes('负责公司网站的前端开发工作'))).toBe(false);
     expect(suggestions.map((item) => item.suggested).join('\n')).not.toMatch(/提升40%|增长25%|日均10万|99\.9%/);
     expect(suggestions[0].reason).toContain('改写');
+  });
+
+  it('creates pending suggestion stubs before resolving a single AI rewrite', async () => {
+    const resumeData = convertParsedResumeToResumeData(parsedResume);
+    const stubs = buildOptimizationSuggestionStubs(resumeData);
+
+    expect(stubs.length).toBeGreaterThan(0);
+    expect(stubs[0].rewriteStatus).toBe('pending');
+    expect(stubs[0].suggested).toBe('');
+
+    const resolved = await resolveOptimizationSuggestion(
+      stubs[0],
+      async (original) => `${original}。已按 STAR 改写。`,
+    );
+
+    expect(resolved.rewriteStatus).toBe('ready');
+    expect(resolved.suggested).toContain('已按 STAR 改写');
   });
 });

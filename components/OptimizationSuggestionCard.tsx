@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { OptimizationSuggestion } from '../types/resume';
-import { Check, Edit3, SkipForward, Info, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, Edit3, SkipForward, Info, ChevronDown, ChevronUp, Loader2, AlertCircle } from 'lucide-react';
 
 interface OptimizationSuggestionCardProps {
   suggestion: OptimizationSuggestion;
@@ -24,6 +24,12 @@ export const OptimizationSuggestionCard: React.FC<OptimizationSuggestionCardProp
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(suggestion.suggested);
   const [showReason, setShowReason] = useState(false);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setEditValue(suggestion.suggested);
+    }
+  }, [suggestion.id, suggestion.suggested, isEditing]);
 
   const getPriorityConfig = (priority: string) => {
     switch (priority) {
@@ -59,8 +65,10 @@ export const OptimizationSuggestionCard: React.FC<OptimizationSuggestionCardProp
   };
 
   const priorityConfig = getPriorityConfig(suggestion.priority);
+  const canAccept = suggestion.rewriteStatus === 'ready' && suggestion.suggested.trim().length > 0;
 
   const handleAccept = () => {
+    if (!canAccept) return;
     onAccept(suggestion);
     setIsEditing(false);
   };
@@ -150,6 +158,16 @@ export const OptimizationSuggestionCard: React.FC<OptimizationSuggestionCardProp
                 </button>
               </div>
             </div>
+          ) : suggestion.rewriteStatus === 'pending' ? (
+            <div className="p-3 bg-blue-50/50 dark:bg-blue-500/5 rounded-lg border border-blue-200 dark:border-blue-500/20 flex items-center gap-2 text-sm text-blue-600 dark:text-blue-300">
+              <Loader2 size={16} className="animate-spin shrink-0" />
+              <span>正在生成建议...</span>
+            </div>
+          ) : suggestion.rewriteStatus === 'error' ? (
+            <div className="p-3 bg-rose-50/50 dark:bg-rose-500/5 rounded-lg border border-rose-200 dark:border-rose-500/20 flex items-start gap-2 text-sm text-rose-600 dark:text-rose-300">
+              <AlertCircle size={16} className="shrink-0 mt-0.5" />
+              <span>{suggestion.errorMessage || 'AI 改写失败，请手动修改或跳过。'}</span>
+            </div>
           ) : (
             <div className="p-3 bg-green-50/50 dark:bg-green-500/5 rounded-lg border border-green-200 dark:border-green-500/20">
               <p className="text-sm text-zinc-900 dark:text-zinc-100 font-medium leading-relaxed">
@@ -183,7 +201,8 @@ export const OptimizationSuggestionCard: React.FC<OptimizationSuggestionCardProp
           <div className="flex items-center gap-3">
             <button
               onClick={handleAccept}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
+              disabled={!canAccept}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-500 hover:bg-green-600 disabled:bg-zinc-300 disabled:text-zinc-500 disabled:hover:scale-100 disabled:cursor-not-allowed text-white text-sm font-medium rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <Check size={16} />
               采纳修改

@@ -35,6 +35,7 @@ const SECTION_TYPE_BY_TITLE: Array<[RegExp, ResumeSection['type'], string]> = [
   [/技能|skill/i, 'skills', '技能专长'],
   [/奖|荣誉|award/i, 'awards', '奖项荣誉'],
   [/志愿|volunteer/i, 'volunteer', '志愿经历'],
+  [/自我评价|个人摘要|个人总结|summary|objective|profile/i, 'summary', '个人摘要'],
 ];
 
 const DEFAULT_SECTION_TITLES: Record<ResumeSection['type'], string> = {
@@ -368,11 +369,10 @@ const collectOptimizableLines = (resumeData: ResumeData) => {
 
 const hasMetric = (text: string) => /\d+%|\d+\s*(人|次|个|万|千|小时|天|月|年|元|k|K)|GPA|DAU|UV|PV/i.test(text);
 
-// Use LLM to rewrite a resume bullet into a more specific, impactful version
-export const rewriteResumeBullet = async (
+async function requestResumeBulletRewrite(
   original: string,
   section: string,
-): Promise<string> => {
+): Promise<string> {
   const prompt = `你是一名资深简历优化专家。请针对以下简历内容，给出一个更具体、更有影响力的改写版本。
 
 要求：
@@ -388,15 +388,30 @@ ${original}
 
 改写后：`;
 
+  const response = await sendMessageToBackend(
+    [{ id: 'resume-optimizer-prompt', role: 'user', content: prompt, timestamp: Date.now() }],
+    AgentId.RESUME_OPTIMIZER,
+    undefined,
+    undefined,
+    '/chat',
+  );
+
+  if (response.error) {
+    throw new Error(response.error);
+  }
+
+  return cleanText(response.reply) || fallbackSuggestion(original, section);
+};
+
+// Use LLM to rewrite a resume bullet into a more specific, impactful version.
+// This legacy API keeps returning a safe fallback so existing callers never
+// receive transport error text as resume content.
+export const rewriteResumeBullet = async (
+  original: string,
+  section: string,
+): Promise<string> => {
   try {
-    const response = await sendMessageToBackend(
-      [{ id: 'resume-optimizer-prompt', role: 'user', content: prompt, timestamp: Date.now() }],
-      AgentId.RESUME_OPTIMIZER,
-      undefined,
-      undefined,
-      '/chat',
-    );
-    return cleanText(response.reply) || fallbackSuggestion(original, section);
+    return await requestResumeBulletRewrite(original, section);
   } catch (error) {
     console.error('LLM rewrite failed:', error);
     return fallbackSuggestion(original, section);
@@ -414,29 +429,63 @@ export const buildOptimizationSuggestions = async (
   resumeData: ResumeData,
   rewriteFn: (original: string, section: string) => Promise<string> = rewriteResumeBullet,
 ): Promise<OptimizationSuggestion[]> => {
-  const lines = collectOptimizableLines(resumeData).slice(0, 8);
+  const stubs = buildOptimizationSuggestionStubs(resumeData);
+  const suggestions: OptimizationSuggestion[] = [];
 
-  const suggestions = await Promise.all(
-    lines.map(async (line, index): Promise<OptimizationSuggestion> => {
-      const suggested = await rewriteFn(line.original, line.section);
-
-      return {
-        id: `real-suggestion-${index + 1}`,
-        priority: (index < 2 ? 'high' : index < 5 ? 'medium' : 'low') as OptimizationSuggestion['priority'],
-        section: line.section,
-        sectionId: line.sectionId,
-        itemIndex: line.itemIndex,
-        bulletIndex: line.bulletIndex,
-        original: line.original,
-        suggested,
-        reason: hasMetric(line.original)
-          ? '原文已经包含可验证信息，优化重点是补清个人贡献和业务语境。'
-          : '原文来自你的简历，但缺少可验证结果；已使用行动动词和具体维度改写，请用真实数字替换[具体数字]占位符。',
-      };
-    }),
-  );
+  for (const stub of stubs) {
+    suggestions.push(await resolveOptimizationSuggestion(stub, rewriteFn));
+  }
 
   return suggestions;
+};
+
+export const buildOptimizationSuggestionStubs = (
+  resumeData: ResumeData,
+): OptimizationSuggestion[] => {
+  const lines = collectOptimizableLines(resumeData).slice(0, 8);
+
+  return lines.map((line, index): OptimizationSuggestion => ({
+    id: `real-suggestion-${index + 1}`,
+    priority: (index < 2 ? 'high' : index < 5 ? 'medium' : 'low') as OptimizationSuggestion['priority'],
+    section: line.section,
+    sectionId: line.sectionId,
+    itemIndex: line.itemIndex,
+    bulletIndex: line.bulletIndex,
+    original: line.original,
+    suggested: '',
+    reason: hasMetric(line.original)
+      ? '原文已经包含可验证信息，优化重点是补清个人贡献和业务语境。'
+      : '原文来自你的简历，但缺少可验证结果；将使用行动动词和具体维度改写，请用真实数字替换[具体数字]占位符。',
+    rewriteStatus: 'pending',
+  }));
+};
+
+export const resolveOptimizationSuggestion = async (
+  suggestion: OptimizationSuggestion,
+  rewriteFn: (original: string, section: string) => Promise<string> = requestResumeBulletRewrite,
+): Promise<OptimizationSuggestion> => {
+  if (suggestion.rewriteStatus === 'ready' && suggestion.suggested.trim()) {
+    return suggestion;
+  }
+
+  try {
+    const suggested = await rewriteFn(suggestion.original, suggestion.section);
+    return {
+      ...suggestion,
+      suggested,
+      rewriteStatus: 'ready',
+      errorMessage: undefined,
+      reason: suggestion.reason.replace('将使用行动动词和具体维度改写', '已使用行动动词和具体维度改写'),
+    };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    return {
+      ...suggestion,
+      suggested: '',
+      rewriteStatus: 'error',
+      errorMessage: errorMessage || 'AI 改写失败，请手动修改或跳过。',
+    };
+  }
 };
 
 export const calculateResumeScore = (resumeData: ResumeData, jobDescription = ''): ResumeScore => {
