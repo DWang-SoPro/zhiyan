@@ -180,19 +180,43 @@ async function parsePdf(buffer) {
 
     const pdf = await loadingTask.promise;
     let fullText = '';
+    // Collect text positions for export overlay
+    const textPositions = [];
 
     // Extract text from each page, preserving line structure by grouping items by y-coordinate
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const textContent = await page.getTextContent();
+      const pageHeight = page.view?.[3] || 792; // default letter height in points
 
       const items = textContent.items
         .filter(item => item.str.trim())
         .map(item => {
-          const y = item.transform?.[5] ?? item.y ?? 0;
           const x = item.transform?.[4] ?? item.x ?? 0;
-          return { text: item.str, x, y };
+          // pdfjs-dist gives y from bottom. Convert to standard PDF y (from bottom).
+          const rawY = item.transform?.[5] ?? item.y ?? 0;
+          const w = item.width || (item.str.length * (item.height || 12) * 0.6);
+          const h = item.height || 12;
+          const fontSize = item.height || 12;
+          return {
+            text: item.str,
+            x, y: rawY,
+            w, h,
+            fontSize,
+            pageNum: i - 1,
+          };
         });
+
+      // Record positions for export overlay
+      textPositions.push(...items.map(it => ({
+        text: it.text,
+        pageNum: it.pageNum,
+        x: it.x,
+        y: it.y,
+        w: it.w,
+        h: it.h,
+        fontSize: it.fontSize,
+      })));
 
       // Sort top-to-bottom, left-to-right to reconstruct reading order
       items.sort((a, b) => {
@@ -224,7 +248,7 @@ async function parsePdf(buffer) {
       fullText += lines.join('\n') + '\n';
     }
 
-    return { success: true, text: fullText.trim() };
+    return { success: true, text: fullText.trim(), textPositions };
   } catch (error) {
     return { success: false, error: error.message };
   }

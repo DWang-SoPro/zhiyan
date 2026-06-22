@@ -306,6 +306,45 @@ app.post('/api/resume/score', async (req, res) => {
 });
 
 /**
+ * 8.5 PDF Export — overlay AI-optimized text onto original PDF
+ * Preserves original document layout, fonts, and formatting.
+ */
+app.post('/api/resume/export-pdf', upload.single('file'), async (req, res) => {
+  try {
+    const { modifications } = req.body;
+    const file = req.file;
+
+    if (!file) {
+      return res.status(400).json({ error: 'Missing PDF file' });
+    }
+
+    let mods;
+    try {
+      mods = typeof modifications === 'string' ? JSON.parse(modifications) : modifications;
+    } catch {
+      return res.status(400).json({ error: 'Invalid modifications JSON' });
+    }
+
+    if (!Array.isArray(mods) || mods.length === 0) {
+      // No modifications — just return the original file
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'attachment; filename="resume.pdf"');
+      return res.send(file.buffer);
+    }
+
+    const { editOriginalPdf } = require('./pdfExport');
+    const modifiedPdf = await editOriginalPdf(file.buffer, mods);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="resume_optimized.pdf"');
+    res.send(modifiedPdf);
+  } catch (error) {
+    console.error('[pdf-export] Error:', error);
+    res.status(500).json({ error: error.message || 'PDF export failed' });
+  }
+});
+
+/**
  * 9. 生涯规划评估路由 (Career Assessment Routes)
  */
 app.use('/api/career', careerAssessmentRoutes);

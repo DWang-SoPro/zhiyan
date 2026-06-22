@@ -24,7 +24,7 @@ describe('resume optimization failure handling', () => {
       '/chat',
     );
     expect(rewrite).not.toContain('网络连接异常');
-    expect(rewrite).toContain('建议补充');
+    expect(rewrite).toContain('请补充');
 
     const stubs = buildOptimizationSuggestionStubs({
       meta: { templateId: 'classic', language: 'zh-CN', version: 1 },

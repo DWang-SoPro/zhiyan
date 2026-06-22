@@ -19,6 +19,8 @@ export const A4Container: React.FC<{
     style={{
       width: '210mm',
       minHeight: '297mm',
+      maxHeight: '297mm',
+      overflow: 'hidden',
       transform: `scale(${scale})`,
       padding: '20mm',
     }}

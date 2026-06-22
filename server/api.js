@@ -178,7 +178,7 @@ function validateMessages(messages) {
  * Call DeepSeek (Primary Engine) - Supporting Stream
  * 重构版：增加 Buffer 处理和 TextDecoder，解决 Node.js fetch 流解析问题
  */
-async function streamDeepSeek(systemPrompt, messages, agentId, res) {
+async function streamDeepSeek(systemPrompt, messages, agentId, res, skipReasoning = false) {
     console.log(`[LLM] Stream requested via ${LLM_CONFIG.provider} (${agentId})...`);
     const writeStreamError = (message) => {
         res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
@@ -255,8 +255,8 @@ async function streamDeepSeek(systemPrompt, messages, agentId, res) {
                          const content = json.choices[0]?.delta?.content || "";
                          const reasoning = json.choices[0]?.delta?.reasoning_content || "";
                          
-                         // 只要有任何输出（无论是思考过程还是正文），都推送到前端
-                         const output = content || reasoning; 
+                         // 逐条优化等场景不需要思考过程，只推送正文
+                         const output = skipReasoning ? content : (content || reasoning);
                          
                          if (output) {
                              res.write(`data: ${JSON.stringify({ content: output })}\n\n`);
@@ -369,6 +369,16 @@ async function handleChatRequest(messages, agentId, contextData, sessionId, res)
                 const mode = contextData.mode === 'autopilot' ? 'autopilot' : 'copilot';
                 systemPrompt += `\n\n[Current Mode]\n${mode.toUpperCase()} MODE - ${mode === 'autopilot' ? 'Apply changes automatically without user confirmation' : 'Show suggestions and wait for user confirmation before applying changes'}`;
             }
+
+            // Inject Industry / Position context for resume_optimizer
+            if (agentId === 'resume_optimizer') {
+                if (contextData.targetIndustry) {
+                    systemPrompt += `\n\n[目标行业]\n${sanitizeInput(contextData.targetIndustry)}`;
+                }
+                if (contextData.targetPosition) {
+                    systemPrompt += `\n\n[目标职位]\n${sanitizeInput(contextData.targetPosition)}`;
+                }
+            }
         }
     }
 
@@ -385,7 +395,7 @@ async function handleChatRequest(messages, agentId, contextData, sessionId, res)
         res.setHeader('Cache-Control', 'no-cache');
         res.setHeader('Connection', 'keep-alive');
         
-        await streamDeepSeek(systemPrompt, sanitizedMessages, agentId, res);
+        await streamDeepSeek(systemPrompt, sanitizedMessages, agentId, res, agentId === 'resume_optimizer');
     } else {
         res.status(400).json({ error: "Please use streaming" });
     }

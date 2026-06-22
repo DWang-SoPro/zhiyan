@@ -1,4 +1,4 @@
-﻿allowBuilds:
+allowBuilds:
+  core-js: false
   esbuild: true
   protobufjs: true
-

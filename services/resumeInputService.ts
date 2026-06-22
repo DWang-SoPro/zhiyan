@@ -54,6 +54,22 @@ const cleanText = (value: unknown): string => (
     : ''
 );
 
+// Strip AI preamble, reasoning, and multi-sentence fluff from rewrite output
+const cleanSuggestionText = (text: string): string => {
+  let cleaned = text;
+  // Remove common preamble patterns
+  cleaned = cleaned.replace(/^(?:改写后|建议改写|优化后|修改后|改写|建议|推荐)[：:]\s*/i, '');
+  cleaned = cleaned.replace(/^(?:以下是|这里是|我认为|我建议|你可以)[^。：:]{0,30}[：:]\s*/i, '');
+  // Remove everything after a paragraph break (explanatory follow-up)
+  cleaned = cleaned.split(/\n{2,}/)[0];
+  // Take only the first sentence if multi-sentence
+  const firstSentence = cleaned.split(/[。！？\n]/).filter(s => s.trim().length > 5)[0];
+  if (firstSentence && firstSentence.trim().length > 3) {
+    return firstSentence.trim();
+  }
+  return cleaned.trim() || text.trim();
+};
+
 // Extract common date range patterns (e.g., 2021.10 — 2025.10, 2021年10月 — 至今)
 const DATE_RANGE_PATTERN = /(\d{4}[年.\/\-]\s*\d{1,2}[月]?\s*[—-]\s*(?:\d{4}[年.\/\-]\s*\d{1,2}[月]?|至今|现在|present))|(\d{4}[年.\/\-]\s*\d{1,2}[月]?\s*[—-]\s*\d{4}[年.\/\-]\s*\d{1,2}[月]?)|(\d{4}[年.\/\-]\s*\d{1,2}[月]?\s*[—-]\s*至今)|(\d{4}\.\d{1,2}\s*[—-]\s*\d{4}\.\d{1,2})|(\d{4}\.\d{1,2}\s*[—-]\s*至今)|(\d{4}\.\d{1,2}\s*[—-]\s*现在)/i;
 
@@ -372,26 +388,30 @@ const hasMetric = (text: string) => /\d+%|\d+\s*(人|次|个|万|千|小时|天|
 async function requestResumeBulletRewrite(
   original: string,
   section: string,
+  context?: { targetIndustry?: string; targetPosition?: string; resumeData?: ResumeData },
 ): Promise<string> {
-  const prompt = `你是一名资深简历优化专家。请针对以下简历内容，给出一个更具体、更有影响力的改写版本。
+  const industryLine = context?.targetIndustry
+    ? `\n目标行业：${context.targetIndustry}`
+    : '';
+  const positionLine = context?.targetPosition
+    ? `\n目标职位：${context.targetPosition}`
+    : '';
 
-要求：
-1. 保留原文的核心事实，不编造不存在的经历或数据
-2. 使用强有力的行动动词开头
-3. 尽可能补充具体的工具、方法、协作对象
-4. 对于可量化的成果，用占位符如[具体数字]提示用户补充真实数据，不要编造数字
-5. 不要添加空话、套话、解释、总结或序号
-6. 只输出改写后的最终文本，一句完整的话，不要分段
+  const prompt = `将以下简历内容改写为一句话。使用强动词，保留原文核心事实，不编造经历或数据。如可量化，用[具体数字]占位。只输出改写文本。改写长度不超过原文的120%（原文${original.length}字）。${industryLine}${positionLine}
 
-原文（所属章节：${section}）：
+原文（${section}章节）：
 ${original}
 
-改写后：`;
+改写：`;
 
   const response = await sendMessageToBackend(
     [{ id: 'resume-optimizer-prompt', role: 'user', content: prompt, timestamp: Date.now() }],
     AgentId.RESUME_OPTIMIZER,
-    undefined,
+    context ? {
+      targetIndustry: context.targetIndustry,
+      targetPosition: context.targetPosition,
+      resumeData: context.resumeData,
+    } : undefined,
     undefined,
     '/chat',
   );
@@ -400,7 +420,8 @@ ${original}
     throw new Error(response.error);
   }
 
-  return cleanText(response.reply) || fallbackSuggestion(original, section);
+  const raw = cleanText(response.reply);
+  return raw ? cleanSuggestionText(raw) : fallbackSuggestion(original, section);
 };
 
 // Use LLM to rewrite a resume bullet into a more specific, impactful version.
@@ -409,31 +430,34 @@ ${original}
 export const rewriteResumeBullet = async (
   original: string,
   section: string,
+  context?: { targetIndustry?: string; targetPosition?: string; resumeData?: ResumeData },
 ): Promise<string> => {
   try {
-    return await requestResumeBulletRewrite(original, section);
+    return await requestResumeBulletRewrite(original, section, context);
   } catch (error) {
     console.error('LLM rewrite failed:', error);
     return fallbackSuggestion(original, section);
   }
 };
 
-const fallbackSuggestion = (original: string, section: string): string => {
-  if (hasMetric(original)) {
-    return `${original}。建议进一步补充你的具体角色、使用的方法和该结果对应的业务场景。`;
-  }
-  return `${original}。建议补充具体行动、使用工具、协作对象和可验证结果；如有真实指标，再写入性能提升比例、用户增长或转化变化。`;
+const fallbackSuggestion = (original: string, _section: string): string => {
+  return `${original} [请补充具体行动与可验证结果]`;
 };
 
 export const buildOptimizationSuggestions = async (
   resumeData: ResumeData,
-  rewriteFn: (original: string, section: string) => Promise<string> = rewriteResumeBullet,
+  rewriteFn: (original: string, section: string, context?: { targetIndustry?: string; targetPosition?: string; resumeData?: ResumeData }) => Promise<string> = rewriteResumeBullet,
 ): Promise<OptimizationSuggestion[]> => {
   const stubs = buildOptimizationSuggestionStubs(resumeData);
+  const context = {
+    targetIndustry: resumeData.meta.targetIndustry,
+    targetPosition: resumeData.meta.targetPosition,
+    resumeData,
+  };
   const suggestions: OptimizationSuggestion[] = [];
 
   for (const stub of stubs) {
-    suggestions.push(await resolveOptimizationSuggestion(stub, rewriteFn));
+    suggestions.push(await resolveOptimizationSuggestion(stub, rewriteFn, context));
   }
 
   return suggestions;
@@ -462,14 +486,15 @@ export const buildOptimizationSuggestionStubs = (
 
 export const resolveOptimizationSuggestion = async (
   suggestion: OptimizationSuggestion,
-  rewriteFn: (original: string, section: string) => Promise<string> = requestResumeBulletRewrite,
+  rewriteFn: (original: string, section: string, context?: { targetIndustry?: string; targetPosition?: string; resumeData?: ResumeData }) => Promise<string> = requestResumeBulletRewrite,
+  context?: { targetIndustry?: string; targetPosition?: string; resumeData?: ResumeData },
 ): Promise<OptimizationSuggestion> => {
   if (suggestion.rewriteStatus === 'ready' && suggestion.suggested.trim()) {
     return suggestion;
   }
 
   try {
-    const suggested = await rewriteFn(suggestion.original, suggestion.section);
+    const suggested = await rewriteFn(suggestion.original, suggestion.section, context);
     return {
       ...suggestion,
       suggested,
@@ -514,9 +539,16 @@ export const calculateResumeScore = (resumeData: ResumeData, jobDescription = ''
   };
 };
 
+const MAX_BULLET_CHARS = 200;
+const MAX_TITLE_CHARS = 100;
+
 export const applySuggestionToResume = (resumeData: ResumeData, suggestion: OptimizationSuggestion, value: string): ResumeData => {
+  // Truncate excessively long text to prevent layout overflow
+  const limit = typeof suggestion.bulletIndex === 'number' ? MAX_BULLET_CHARS : MAX_TITLE_CHARS;
+  const bounded = value.length > limit ? value.slice(0, limit) : value;
+
   if (suggestion.sectionId === 'summary') {
-    return { ...resumeData, summary: value };
+    return { ...resumeData, summary: bounded, _originalSummary: (resumeData as any)._originalSummary ?? resumeData.summary };
   }
 
   return {
@@ -533,12 +565,14 @@ export const applySuggestionToResume = (resumeData: ResumeData, suggestion: Opti
             return {
               ...item,
               bullets: item.bullets.map((bullet, bulletIndex) => (
-                bulletIndex === suggestion.bulletIndex ? { ...bullet, raw: value } : bullet
+                bulletIndex === suggestion.bulletIndex
+                  ? { ...bullet, raw: bounded, _originalRaw: bullet._originalRaw ?? bullet.raw }
+                  : bullet
               )),
             };
           }
 
-          return { ...item, title: value };
+          return { ...item, title: bounded, _originalTitle: item._originalTitle ?? item.title };
         }),
       };
     }),

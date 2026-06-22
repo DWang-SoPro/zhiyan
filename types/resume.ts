@@ -4,6 +4,7 @@ export interface ResumeData {
   personalInfo: PersonalInfo;
   summary?: string;
   sections: ResumeSection[];
+  _originalSummary?: string; // Original summary before modification (for export preservation)
 }
 
 export interface ResumeMeta {
@@ -40,13 +41,15 @@ export interface ResumeItem {
   courses?: string;
   description?: string;
   bullets: ResumeBullet[];
+  _originalTitle?: string; // Original title before modification (for export preservation)
 }
 
 export interface ResumeBullet {
   id: string;
-  raw: string;           // Original text
+  raw: string;           // Current text (may be AI-optimized)
   rewritten?: string;    // STAR/XYZ rewritten version
   metrics?: string[];    // Quantified data extracted
+  _originalRaw?: string; // Original text before any modification (for export preservation)
 }
 
 // Five-dimension scoring system

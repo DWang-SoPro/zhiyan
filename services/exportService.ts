@@ -80,13 +80,28 @@ function createPdfCaptureElement(source: HTMLElement): { element: HTMLElement; c
   };
 }
 
-// PDF Export using html2pdf.js
+// PDF Export using html2pdf.js (template fallback) or server-side overlay
 export async function exportToPdf(
   resumeData: ResumeData,
   templateId: string,
-  elementId: string = 'resume-preview'
+  elementId: string = 'resume-preview',
+  originalFile?: File | null,
+  textPositions?: any[] | null,
 ): Promise<void> {
-  const blob = await generatePdfBlob(elementId);
+  let blob: Blob;
+
+  // If we have the original PDF + text positions, use server-side overlay
+  if (originalFile && isPdfFile(originalFile) && textPositions?.length) {
+    try {
+      blob = await exportPdfWithOverlay(resumeData, originalFile, textPositions);
+    } catch (err) {
+      console.warn('Server-side PDF export failed, falling back to template:', err);
+      blob = await generatePdfBlob(elementId);
+    }
+  } else {
+    blob = await generatePdfBlob(elementId);
+  }
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -97,12 +112,82 @@ export async function exportToPdf(
   URL.revokeObjectURL(url);
 }
 
-// DOCX Export using docx library
+function isPdfFile(file: File): boolean {
+  return (
+    file.type === 'application/pdf' ||
+    file.name.toLowerCase().endsWith('.pdf')
+  );
+}
+
+async function exportPdfWithOverlay(
+  resumeData: any,
+  originalFile: File,
+  textPositions: any[],
+): Promise<Blob> {
+  const { buildModificationMap } = await import('./docxEditor');
+  const modifications = buildModificationMap(resumeData);
+
+  // Match modifications to text positions
+  const overlayMods: any[] = [];
+  for (const [original, rewritten] of modifications) {
+    if (!original || original === rewritten || original.length < 3) continue;
+    // Find text position entries that contain the original text
+    for (const pos of textPositions) {
+      if (pos.text && pos.text.includes(original)) {
+        overlayMods.push({ ...pos, original, rewritten });
+        break;
+      }
+    }
+  }
+
+  const formData = new FormData();
+  formData.append('file', originalFile);
+  formData.append('modifications', JSON.stringify(overlayMods));
+
+  const response = await fetch('/api/resume/export-pdf', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: 'Server PDF export failed' }));
+    throw new Error(err.error || 'Server PDF export failed');
+  }
+
+  return response.blob();
+}
+
+// DOCX Export using docx library (template fallback) or original file editing
 export async function exportToDocx(
   resumeData: ResumeData,
-  templateId: string
+  templateId: string,
+  originalFile?: File | null,
 ): Promise<void> {
-  const blob = await generateDocxBlob(resumeData);
+  let blob: Blob;
+
+  // If we have the original DOCX file, edit it in-place to preserve formatting
+  if (originalFile && isDocxFile(originalFile)) {
+    console.log('[exportToDocx] Original DOCX file detected, attempting in-place editing...');
+    try {
+      const { buildModificationMap, editOriginalDocx } = await import('./docxEditor');
+      const modifications = buildModificationMap(resumeData);
+      console.log(`[exportToDocx] Modification map has ${modifications.size} entries:`,
+        Array.from(modifications.keys()).map(k => k.slice(0, 40)));
+      if (modifications.size > 0) {
+        blob = await editOriginalDocx(originalFile, modifications);
+        console.log('[exportToDocx] ✓ Export via original file editing succeeded');
+      } else {
+        console.log('[exportToDocx] No modifications detected, using original file as-is');
+        blob = originalFile;
+      }
+    } catch (err) {
+      console.error('[exportToDocx] Original file editing failed, falling back to template:', err);
+      blob = await generateDocxBlob(resumeData);
+    }
+  } else {
+    console.log('[exportToDocx] No original DOCX file, using template-based export');
+    blob = await generateDocxBlob(resumeData);
+  }
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -112,6 +197,13 @@ export async function exportToDocx(
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+function isDocxFile(file: File): boolean {
+  return (
+    file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    file.name.toLowerCase().endsWith('.docx')
+  );
 }
 
 // Build a DOCX Document from resume data
@@ -242,22 +334,24 @@ export async function exportResume(
   format: 'pdf' | 'docx',
   resumeData: ResumeData,
   templateId: string,
-  onProgress?: (progress: number) => void
+  onProgress?: (progress: number) => void,
+  originalFile?: File | null,
+  textPositions?: any[] | null,
 ): Promise<void> {
   onProgress?.(0);
-  
+
   try {
     // Auto-save version before export
     autoSaveVersion(resumeData, format);
-    
+
     if (format === 'pdf') {
       onProgress?.(50);
-      await exportToPdf(resumeData, templateId);
+      await exportToPdf(resumeData, templateId, 'resume-preview', originalFile, textPositions);
     } else {
       onProgress?.(50);
-      await exportToDocx(resumeData, templateId);
+      await exportToDocx(resumeData, templateId, originalFile);
     }
-    
+
     onProgress?.(100);
   } catch (error) {
     console.error('Export error:', error);

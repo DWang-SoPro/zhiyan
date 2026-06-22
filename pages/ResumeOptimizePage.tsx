@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { FileText, Wand2, CheckCircle, Loader2, Sparkles, Download, RotateCcw } from 'lucide-react';
+import { FileText, Wand2, CheckCircle, Loader2, Sparkles, Download, RotateCcw, Layout } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { 
   resetConsecutiveAccepts, 
@@ -18,10 +18,12 @@ import { ModificationLog } from '../components/ModificationLog';
 import { OptimizationSuggestionCard } from '../components/OptimizationSuggestionCard';
 import { ScoreReport } from '../components/ScoreReport';
 import { ResumePreview } from '../components/ResumePreview';
+import { DocumentPreview } from '../components/DocumentPreview';
 import { OriginalPDFPreview } from '../components/OriginalPDFPreview';
 import { OriginalDocxPreview } from '../components/OriginalDocxPreview';
 import { FileUpload } from '../components/shared/FileUpload';
 import { exportResume } from '../services/exportService';
+import { TEMPLATE_REGISTRY } from '../components/templates';
 import { useLanguage } from '../hooks/useLanguage';
 import {
   applySuggestionToResume,
@@ -53,12 +55,16 @@ const ResumeOptimizePage: React.FC = () => {
 
   // Mode state
   const [mode, setMode] = useState<ResumeMode>(() => getResumeMode());
-  
+
+  // Preview mode: template-based or regenerated file-format
+  const [previewMode, setPreviewMode] = useState<'template' | 'document'>('template');
+
   // Progress step
   const [currentStep, setCurrentStep] = useState<ProgressStep>('upload');
   
   // File upload state
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [textPositions, setTextPositions] = useState<any[] | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   
@@ -145,6 +151,11 @@ const ResumeOptimizePage: React.FC = () => {
         throw new Error(uploadData.error || '解析简历失败，请重试');
       }
 
+      // Store text positions for PDF export overlay
+      if (uploadData.parsed?.textPositions) {
+        setTextPositions(uploadData.parsed.textPositions);
+      }
+
       const parsedResume = convertParsedResumeToResumeData(uploadData.parsed, {
         language,
       });
@@ -184,14 +195,18 @@ const ResumeOptimizePage: React.FC = () => {
     if (resolvingSuggestionIdsRef.current.has(suggestion.id)) return;
 
     resolvingSuggestionIdsRef.current.add(suggestion.id);
-    resolveOptimizationSuggestion(suggestion)
+    resolveOptimizationSuggestion(suggestion, undefined, resumeData ? {
+      targetIndustry: resumeData.meta.targetIndustry,
+      targetPosition: resumeData.meta.targetPosition,
+      resumeData,
+    } : undefined)
       .then((resolved) => {
         setSuggestions(prev => prev.map(item => item.id === resolved.id ? resolved : item));
       })
       .finally(() => {
         resolvingSuggestionIdsRef.current.delete(suggestion.id);
       });
-  }, [currentIndex, currentStep, mode, suggestions]);
+  }, [currentIndex, currentStep, mode, suggestions, resumeData]);
 
   // Update resume data
   const updateResumeData = useCallback((suggestion: OptimizationSuggestion, value: string) => {
@@ -334,10 +349,16 @@ const ResumeOptimizePage: React.FC = () => {
       const startIndex = currentIndex;
       const remainingSuggestions = suggestions.slice(startIndex);
 
+      const ctx = resumeData ? {
+        targetIndustry: resumeData.meta.targetIndustry,
+        targetPosition: resumeData.meta.targetPosition,
+        resumeData,
+      } : undefined;
+
       for (let i = 0; i < remainingSuggestions.length; i++) {
         let suggestion = remainingSuggestions[i];
         if (suggestion.rewriteStatus !== 'ready') {
-          suggestion = await resolveOptimizationSuggestion(suggestion);
+          suggestion = await resolveOptimizationSuggestion(suggestion, undefined, ctx);
           setSuggestions(prev => prev.map(item => item.id === suggestion.id ? suggestion : item));
         }
 
@@ -402,7 +423,7 @@ const ResumeOptimizePage: React.FC = () => {
     
     setIsExporting(true);
     try {
-      await exportResume(format, resumeData, resumeData.meta.templateId);
+      await exportResume(format, resumeData, resumeData.meta.templateId, undefined, uploadedFile, textPositions);
     } catch (error) {
       console.error('Export failed:', error);
       alert(`导出 ${format.toUpperCase()} 失败，请重试`);
@@ -606,13 +627,51 @@ const ResumeOptimizePage: React.FC = () => {
         </div>
 
         {/* Right: Preview */}
-        <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
-          <ResumePreview
-            data={resumeData}
-            templateId={resumeData.meta.templateId}
-            highlightSection={highlightSection}
-            defaultScale={0.85}
-          />
+        <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b] flex flex-col">
+          {/* Preview mode toggle */}
+          {uploadedFile && (
+            <div className="flex items-center justify-end gap-1 px-3 py-2 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#18181b]">
+              <button
+                onClick={() => setPreviewMode('template')}
+                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
+                  previewMode === 'template'
+                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
+                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+                }`}
+              >
+                <Layout size={14} />
+                模板
+              </button>
+              <button
+                onClick={() => setPreviewMode('document')}
+                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
+                  previewMode === 'document'
+                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
+                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+                }`}
+              >
+                <FileText size={14} />
+                原格式
+              </button>
+            </div>
+          )}
+          <div className="flex-1 overflow-hidden">
+            {uploadedFile && previewMode === 'document' ? (
+              <DocumentPreview
+                data={resumeData}
+                originalFile={uploadedFile}
+                highlightSection={highlightSection}
+                defaultScale={0.85}
+              />
+            ) : (
+              <ResumePreview
+                data={resumeData}
+                templateId={resumeData.meta.templateId}
+                highlightSection={highlightSection}
+                defaultScale={0.85}
+              />
+            )}
+          </div>
         </div>
       </div>
     );
@@ -715,12 +774,48 @@ const ResumeOptimizePage: React.FC = () => {
         </div>
 
         {/* Right: Preview */}
-        <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
-          <ResumePreview
-            data={resumeData}
-            templateId={resumeData.meta.templateId}
-            defaultScale={0.85}
-          />
+        <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b] flex flex-col">
+          {uploadedFile && (
+            <div className="flex items-center justify-end gap-1 px-3 py-2 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#18181b]">
+              <button
+                onClick={() => setPreviewMode('template')}
+                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
+                  previewMode === 'template'
+                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
+                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+                }`}
+              >
+                <Layout size={14} />
+                模板
+              </button>
+              <button
+                onClick={() => setPreviewMode('document')}
+                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
+                  previewMode === 'document'
+                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
+                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+                }`}
+              >
+                <FileText size={14} />
+                原格式
+              </button>
+            </div>
+          )}
+          <div className="flex-1 overflow-hidden">
+            {uploadedFile && previewMode === 'document' ? (
+              <DocumentPreview
+                data={resumeData}
+                originalFile={uploadedFile}
+                defaultScale={0.85}
+              />
+            ) : (
+              <ResumePreview
+                data={resumeData}
+                templateId={resumeData.meta.templateId}
+                defaultScale={0.85}
+              />
+            )}
+          </div>
         </div>
       </div>
     );
@@ -733,6 +828,32 @@ const ResumeOptimizePage: React.FC = () => {
       {currentStep === 'score' && renderScoreStep()}
       {currentStep === 'optimizing' && renderOptimizingStep()}
       {currentStep === 'summary' && renderSummaryStep()}
+
+      {/* Hidden export source — always renders the latest resume data for PDF export capture */}
+      {resumeData && (() => {
+        const ExportTemplate = TEMPLATE_REGISTRY[resumeData.meta.templateId as keyof typeof TEMPLATE_REGISTRY]?.component
+          || TEMPLATE_REGISTRY.classic.component;
+        return (
+          <div
+            id="resume-preview"
+            className="fixed left-[-9999px] top-0"
+            style={{
+              width: '210mm',
+              minHeight: '297mm',
+              background: '#ffffff',
+              color: '#000000',
+              boxSizing: 'border-box',
+            }}
+            aria-hidden="true"
+          >
+            <ExportTemplate
+              data={resumeData}
+              scale={1}
+              language={resumeData.meta.language}
+            />
+          </div>
+        );
+      })()}
     </div>
   );
 };
