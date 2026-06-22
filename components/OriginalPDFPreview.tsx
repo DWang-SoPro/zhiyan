@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import pdfWorkerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 // Lazy-load pdfjs-dist so Node.js tests don't execute its browser-only code
 const getPdfJs = async () => {
   const pdfjsLib = await import('pdfjs-dist');
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerSrc;
   return pdfjsLib;
 };
 

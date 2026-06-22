@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FileText, Wand2, CheckCircle, Loader2, Sparkles, Download, RotateCcw } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { 
-  getConsecutiveAccepts, 
   resetConsecutiveAccepts, 
   incrementConsecutiveAccepts, 
   setResumeMode,
@@ -18,7 +18,6 @@ import { ModificationLog } from '../components/ModificationLog';
 import { OptimizationSuggestionCard } from '../components/OptimizationSuggestionCard';
 import { ScoreReport } from '../components/ScoreReport';
 import { ResumePreview } from '../components/ResumePreview';
-import { DocumentPreview } from '../components/DocumentPreview';
 import { OriginalPDFPreview } from '../components/OriginalPDFPreview';
 import { OriginalDocxPreview } from '../components/OriginalDocxPreview';
 import { FileUpload } from '../components/shared/FileUpload';
@@ -26,13 +25,20 @@ import { exportResume } from '../services/exportService';
 import { useLanguage } from '../hooks/useLanguage';
 import {
   applySuggestionToResume,
-  buildOptimizationSuggestions,
+  buildOptimizationSuggestionStubs,
   calculateResumeScore,
   convertParsedResumeToResumeData,
+  resolveOptimizationSuggestion,
 } from '../services/resumeInputService';
 
 // Progress step type
 type ProgressStep = 'upload' | 'score' | 'optimizing' | 'summary';
+
+type OptimizeLocationState = {
+  resumeData?: ResumeData;
+  jdText?: string;
+  rawReport?: string;
+};
 
 const isPdfFile = (file: File) =>
   file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
@@ -43,6 +49,7 @@ const isDocxFile = (file: File) =>
 
 const ResumeOptimizePage: React.FC = () => {
   const { language } = useLanguage();
+  const location = useLocation();
 
   // Mode state
   const [mode, setMode] = useState<ResumeMode>(() => getResumeMode());
@@ -58,6 +65,7 @@ const ResumeOptimizePage: React.FC = () => {
   // Resume data state
   const [resumeData, setResumeData] = useState<ResumeData | null>(null);
   const [scores, setScores] = useState<ResumeScore | null>(null);
+  const [jobDescription, setJobDescription] = useState('');
 
   // Sync language with resumeData
   useEffect(() => {
@@ -87,9 +95,34 @@ const ResumeOptimizePage: React.FC = () => {
   
   // Prevent concurrent autopilot runs
   const isAutopilotRunningRef = useRef(false);
+  const initializedFromRouteStateRef = useRef(false);
+  const resolvingSuggestionIdsRef = useRef<Set<string>>(new Set());
 
   // Export state
   const [isExporting, setIsExporting] = useState(false);
+
+  useEffect(() => {
+    if (initializedFromRouteStateRef.current) return;
+    initializedFromRouteStateRef.current = true;
+
+    const state = location.state as OptimizeLocationState | null;
+    if (!state?.resumeData) return;
+
+    const incomingResumeData = {
+      ...state.resumeData,
+      meta: {
+        ...state.resumeData.meta,
+        language,
+      },
+    };
+    const incomingJobDescription = state.jdText || '';
+
+    setResumeData(incomingResumeData);
+    setScores(calculateResumeScore(incomingResumeData, incomingJobDescription));
+    setSuggestions(buildOptimizationSuggestionStubs(incomingResumeData));
+    setJobDescription(incomingJobDescription);
+    setCurrentStep('score');
+  }, [language, location.state]);
 
   // Handle file upload
   const handleFileUpload = async (file: File) => {
@@ -115,10 +148,10 @@ const ResumeOptimizePage: React.FC = () => {
       const parsedResume = convertParsedResumeToResumeData(uploadData.parsed, {
         language,
       });
-      const nextSuggestions = await buildOptimizationSuggestions(parsedResume);
+      const nextSuggestions = buildOptimizationSuggestionStubs(parsedResume);
 
       setResumeData(parsedResume);
-      setScores(calculateResumeScore(parsedResume));
+      setScores(calculateResumeScore(parsedResume, jobDescription));
       setSuggestions(nextSuggestions);
       setIsAnalyzing(false);
       setCurrentStep('score');
@@ -144,6 +177,22 @@ const ResumeOptimizePage: React.FC = () => {
     setModificationLog([]);
   };
 
+  useEffect(() => {
+    if (currentStep !== 'optimizing' || mode !== 'copilot') return;
+    const suggestion = suggestions[currentIndex];
+    if (!suggestion || suggestion.rewriteStatus !== 'pending') return;
+    if (resolvingSuggestionIdsRef.current.has(suggestion.id)) return;
+
+    resolvingSuggestionIdsRef.current.add(suggestion.id);
+    resolveOptimizationSuggestion(suggestion)
+      .then((resolved) => {
+        setSuggestions(prev => prev.map(item => item.id === resolved.id ? resolved : item));
+      })
+      .finally(() => {
+        resolvingSuggestionIdsRef.current.delete(suggestion.id);
+      });
+  }, [currentIndex, currentStep, mode, suggestions]);
+
   // Update resume data
   const updateResumeData = useCallback((suggestion: OptimizationSuggestion, value: string) => {
     setResumeData(prev => {
@@ -158,6 +207,8 @@ const ResumeOptimizePage: React.FC = () => {
 
   // Handle accept suggestion
   const handleAccept = useCallback((suggestion: OptimizationSuggestion) => {
+    if (suggestion.rewriteStatus !== 'ready' || !suggestion.suggested.trim()) return;
+
     // Add to log
     const entry: ModificationLogEntry = {
       id: Date.now().toString(),
@@ -284,7 +335,27 @@ const ResumeOptimizePage: React.FC = () => {
       const remainingSuggestions = suggestions.slice(startIndex);
 
       for (let i = 0; i < remainingSuggestions.length; i++) {
-        const suggestion = remainingSuggestions[i];
+        let suggestion = remainingSuggestions[i];
+        if (suggestion.rewriteStatus !== 'ready') {
+          suggestion = await resolveOptimizationSuggestion(suggestion);
+          setSuggestions(prev => prev.map(item => item.id === suggestion.id ? suggestion : item));
+        }
+
+        if (suggestion.rewriteStatus === 'error' || !suggestion.suggested.trim()) {
+          const entry: ModificationLogEntry = {
+            id: (Date.now() + i).toString(),
+            timestamp: Date.now(),
+            section: suggestion.section,
+            description: `${suggestion.section} 第${suggestion.itemIndex + 1}条 → 自动跳过`,
+            original: suggestion.original,
+            modified: suggestion.errorMessage || 'AI 改写失败',
+            undone: false,
+          };
+          setModificationLog(prev => [entry, ...prev]);
+          setCurrentIndex(startIndex + i + 1);
+          setStats(prev => ({ ...prev, skipped: prev.skipped + 1 }));
+          continue;
+        }
 
         // Add log entry
         const entry: ModificationLogEntry = {
@@ -428,16 +499,16 @@ const ResumeOptimizePage: React.FC = () => {
                 <OriginalPDFPreview file={uploadedFile} />
               ) : isDocxFile(uploadedFile) ? (
                 <OriginalDocxPreview file={uploadedFile} />
-              ) : resumeData ? (
-                <ResumePreview
-                  data={resumeData}
-                  templateId={resumeData.meta.templateId}
-                />
               ) : (
                 <div className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                   正在解析文档预览...
                 </div>
               )
+            ) : resumeData ? (
+              <ResumePreview
+                data={resumeData}
+                templateId={resumeData.meta.templateId}
+              />
             ) : (
               <div className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 请先上传简历，右侧将显示你的真实简历内容。
@@ -536,21 +607,12 @@ const ResumeOptimizePage: React.FC = () => {
 
         {/* Right: Preview */}
         <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
-          {uploadedFile ? (
-            <DocumentPreview
-              data={resumeData}
-              originalFile={uploadedFile}
-              highlightSection={highlightSection}
-              defaultScale={1.1}
-            />
-          ) : (
-            <ResumePreview
-              data={resumeData}
-              templateId={resumeData.meta.templateId}
-              highlightSection={highlightSection}
-              defaultScale={1.1}
-            />
-          )}
+          <ResumePreview
+            data={resumeData}
+            templateId={resumeData.meta.templateId}
+            highlightSection={highlightSection}
+            defaultScale={0.85}
+          />
         </div>
       </div>
     );
@@ -654,19 +716,11 @@ const ResumeOptimizePage: React.FC = () => {
 
         {/* Right: Preview */}
         <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b]">
-          {uploadedFile ? (
-            <DocumentPreview
-              data={resumeData}
-              originalFile={uploadedFile}
-              defaultScale={1.1}
-            />
-          ) : (
-            <ResumePreview
-              data={resumeData}
-              templateId={resumeData.meta.templateId}
-              defaultScale={1.1}
-            />
-          )}
+          <ResumePreview
+            data={resumeData}
+            templateId={resumeData.meta.templateId}
+            defaultScale={0.85}
+          />
         </div>
       </div>
     );

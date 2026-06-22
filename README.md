@@ -25,7 +25,7 @@
 
 ### 环境要求
 
-- Node.js 18+
+- Node.js 22.5+（项目后端使用 `node:sqlite`）
 - pnpm 8+
 
 如果本机还没有 pnpm：
@@ -93,6 +93,7 @@ pnpm run dev          # 启动 Vite 前端
 pnpm run server       # 启动 Express 后端
 pnpm run start:all    # 同时启动前后端
 pnpm run build        # 生产构建
+pnpm run check        # 类型检查、服务端语法检查、单元测试
 pnpm test             # 单元测试
 pnpm run test:e2e     # Playwright E2E 测试
 ```

@@ -16,7 +16,7 @@ export interface AuthResponse {
 }
 
 function saveAuthSession(response: AuthResponse): AuthResponse {
-  localStorage.setItem(TOKEN_KEY, response.token);
+  localStorage.removeItem(TOKEN_KEY);
   return response;
 }
 
@@ -33,6 +33,7 @@ async function postAuth(path: string, body?: unknown): Promise<AuthResponse> {
   const response = await fetch(`/api/auth/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+    credentials: 'same-origin',
     body: body ? JSON.stringify(body) : undefined,
   });
 
@@ -41,7 +42,7 @@ async function postAuth(path: string, body?: unknown): Promise<AuthResponse> {
 }
 
 export function getAuthToken(): string {
-  return localStorage.getItem(TOKEN_KEY) || '';
+  return '';
 }
 
 export function getAuthHeaders(): Record<string, string> {
@@ -58,22 +59,17 @@ export async function login(input: { email: string; password: string }): Promise
 }
 
 export async function logout(): Promise<void> {
-  const token = getAuthToken();
-  if (token) {
-    await fetch('/api/auth/logout', {
-      method: 'POST',
-      headers: getAuthHeaders(),
-    }).catch(() => undefined);
-  }
+  await fetch('/api/auth/logout', {
+    method: 'POST',
+    credentials: 'same-origin',
+  }).catch(() => undefined);
   localStorage.removeItem(TOKEN_KEY);
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
-  const token = getAuthToken();
-  if (!token) return null;
-
   const response = await fetch('/api/auth/me', {
     headers: getAuthHeaders(),
+    credentials: 'same-origin',
   });
 
   if (response.status === 401) {

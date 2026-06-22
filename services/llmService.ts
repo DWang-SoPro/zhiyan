@@ -310,32 +310,43 @@ export const sendMessageToBackend = async (
         const decoder = new TextDecoder();
         
         if (reader) {
+            let sseBuffer = "";
+            const processSseLine = (line: string) => {
+                const trimmed = line.trim();
+                if (!trimmed || !trimmed.startsWith('data: ')) return;
+                if (trimmed.includes('[DONE]')) return;
+
+                try {
+                    const data = JSON.parse(trimmed.slice(6));
+                    if (typeof data.error === 'string' && data.error.trim()) {
+                        throw new Error(data.error.trim());
+                    }
+                    if (data.content) {
+                        fullText += data.content;
+                        if (onStreamUpdate) onStreamUpdate(cleanStreamText(fullText));
+                    }
+                } catch (e) {
+                    if (!(e instanceof SyntaxError)) {
+                        throw e;
+                    }
+                    console.debug('[LLM Service] Ignored malformed SSE line:', e);
+                }
+            };
+
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
                 const chunk = decoder.decode(value, { stream: true });
-                const lines = chunk.split('\n');
+                sseBuffer += chunk;
+                const lines = sseBuffer.split(/\r?\n/);
+                sseBuffer = lines.pop() || "";
                 for (const line of lines) {
-                    if (line.startsWith('data: ')) {
-                        if (line.includes('[DONE]')) continue;
-                        try {
-                            const data = JSON.parse(line.replace('data: ', ''));
-                            if (typeof data.error === 'string' && data.error.trim()) {
-                                throw new Error(data.error.trim());
-                            }
-                            if (data.content) {
-                                fullText += data.content;
-                                if (onStreamUpdate) onStreamUpdate(cleanStreamText(fullText));
-                            }
-                        } catch (e) {
-                            if (!(e instanceof SyntaxError)) {
-                                throw e;
-                            }
-                            console.debug('[LLM Service] Ignored malformed SSE line:', e);
-                        }
-                    }
+                    processSseLine(line);
                 }
             }
+            const tail = decoder.decode();
+            if (tail) sseBuffer += tail;
+            if (sseBuffer.trim()) processSseLine(sseBuffer);
         } else {
             // Fallback for non-streaming response if backend sends JSON
             const data = await response.json();
@@ -373,9 +384,11 @@ export const sendMessageToBackend = async (
         };
     } catch (e) {
         console.error("SendMessage Error:", e);
+        const errorMessage = e instanceof Error ? e.message : String(e);
         return { 
             reply: fullText || "🔴 网络连接异常或后端服务未响应。DeepSeek 可能正忙，请稍后重试。", 
-            suggestions: ["重试"] 
+            suggestions: ["重试"],
+            error: errorMessage,
         };
     }
 };

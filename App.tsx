@@ -2,17 +2,6 @@ import { LucideIcon } from 'lucide-react';
 import React, { useState, useEffect, useRef, memo, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, FileText, Briefcase, Coffee, Settings, User, Zap, Moon, Sun, X, Menu, LogIn, LogOut, ShieldCheck } from 'lucide-react';
-import CareerChatPage from './pages/CareerChatPage';
-import ResumePage from './pages/ResumePage';
-import ResumeEntryPage from './pages/ResumeEntryPage';
-import ResumeAnalyticsPage from './pages/ResumeAnalyticsPage';
-import ResumeGeneratePage from './pages/ResumeGeneratePage';
-import ResumeOptimizePage from './pages/ResumeOptimizePage';
-import ResumeDiagnosePage from './pages/ResumeDiagnosePage';
-import JobsPage from './pages/JobsPage';
-import TreeholePage from './pages/TreeholePage';
-import AdminPage from './pages/AdminPage';
-import CareerPlanningPage from './components/career/CareerPlanningPage';
 import { UserProfileModal } from './components/UserProfileModal';
 import { AuthModal } from './components/AuthModal';
 import { Logo } from './components/Logo';
@@ -21,6 +10,29 @@ import { AuthUser, getCurrentUser, logout } from './services/authService';
 import { I18nProvider } from './i18n';
 
 // --- Components ---
+
+const CareerPlanningPage = React.lazy(() => import('./components/career/CareerPlanningPage'));
+const CareerChatPage = React.lazy(() => import('./pages/CareerChatPage'));
+const JobsPage = React.lazy(() => import('./pages/JobsPage'));
+const TreeholePage = React.lazy(() => import('./pages/TreeholePage'));
+const AdminPage = React.lazy(() => import('./pages/AdminPage'));
+const ResumeEntryPage = React.lazy(() => import('./pages/ResumeEntryPage'));
+const ResumeAnalyticsPage = React.lazy(() => import('./pages/ResumeAnalyticsPage'));
+const ResumeGeneratePage = React.lazy(() => import('./pages/ResumeGeneratePage'));
+const ResumeOptimizePage = React.lazy(() => import('./pages/ResumeOptimizePage'));
+const ResumeDiagnosePage = React.lazy(() => import('./pages/ResumeDiagnosePage'));
+
+const RouteLoading = () => (
+  <div className="flex h-full items-center justify-center text-sm text-zinc-500 dark:text-zinc-400">
+    加载中...
+  </div>
+);
+
+const withSuspense = (element: React.ReactNode) => (
+  <React.Suspense fallback={<RouteLoading />}>
+    {element}
+  </React.Suspense>
+);
 
 const NAV_ITEMS: Array<{ to: string; label: string; shortLabel: string; icon: LucideIcon }> = [
   { to: '/', label: '职业规划', shortLabel: '规划', icon: LayoutDashboard },
@@ -420,17 +432,17 @@ const App: React.FC = () => {
              />
              <main className="flex-1 relative overflow-hidden pb-16 pt-14 md:pb-0 md:pt-0 bg-white dark:bg-[#09090b] transition-colors duration-300">
                  <Routes>
-                    <Route path="/" element={<CareerPlanningPage />} />
-                    <Route path="/career" element={<CareerPlanningPage />} />
-                    <Route path="/career-chat" element={<CareerChatPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
-                   <Route path="/resume" element={<ResumeEntryPage />} />
-                  <Route path="/resume/analytics" element={<ResumeAnalyticsPage />} />
-                  <Route path="/resume/generate" element={<ResumeGeneratePage />} />
-                  <Route path="/resume/optimize" element={<ResumeOptimizePage />} />
-                  <Route path="/resume/diagnose" element={<ResumeDiagnosePage />} />
-                  <Route path="/jobs" element={<JobsPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
-                  <Route path="/treehole" element={<TreeholePage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />} />
-                  <Route path="/admin" element={<AdminPage authUser={authUser} onOpenAuth={() => setIsAuthOpen(true)} />} />
+                    <Route path="/" element={withSuspense(<CareerPlanningPage />)} />
+                    <Route path="/career" element={withSuspense(<CareerPlanningPage />)} />
+                    <Route path="/career-chat" element={withSuspense(<CareerChatPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />)} />
+                   <Route path="/resume" element={withSuspense(<ResumeEntryPage />)} />
+                  <Route path="/resume/analytics" element={withSuspense(<ResumeAnalyticsPage />)} />
+                  <Route path="/resume/generate" element={withSuspense(<ResumeGeneratePage />)} />
+                  <Route path="/resume/optimize" element={withSuspense(<ResumeOptimizePage />)} />
+                  <Route path="/resume/diagnose" element={withSuspense(<ResumeDiagnosePage />)} />
+                  <Route path="/jobs" element={withSuspense(<JobsPage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />)} />
+                  <Route path="/treehole" element={withSuspense(<TreeholePage showPromptHelper={showPromptHelper} profileVersion={profileVersion} />)} />
+                  <Route path="/admin" element={withSuspense(<AdminPage authUser={authUser} onOpenAuth={() => setIsAuthOpen(true)} />)} />
                 </Routes>
              </main>
              <MobileBottomNav />

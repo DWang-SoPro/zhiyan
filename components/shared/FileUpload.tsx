@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { UploadCloud, FileText, X, AlertCircle } from 'lucide-react';
 import { ProgressBar } from './ProgressBar';
 import { useI18n } from '../../i18n';
@@ -25,6 +25,21 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const progressTimerRef = useRef<number | null>(null);
+  const completionTimerRef = useRef<number | null>(null);
+
+  const clearUploadTimers = useCallback(() => {
+    if (progressTimerRef.current !== null) {
+      window.clearInterval(progressTimerRef.current);
+      progressTimerRef.current = null;
+    }
+    if (completionTimerRef.current !== null) {
+      window.clearTimeout(completionTimerRef.current);
+      completionTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearUploadTimers, [clearUploadTimers]);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -37,6 +52,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   }, []);
 
   const validateAndProcessFile = (selectedFile: File) => {
+    clearUploadTimers();
     setErrorMsg(null);
     if (selectedFile.size > maxSize) {
       const msg = t('resumeOptimize.upload.fileTooLarge', { size: maxSize / (1024 * 1024) });
@@ -50,17 +66,15 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     setProgress(0);
 
     // Mock upload progress
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setIsUploading(false);
-          onUpload(selectedFile);
-          return 100;
-        }
-        return prev + 10;
-      });
+    progressTimerRef.current = window.setInterval(() => {
+      setProgress((prev) => Math.min(prev + 10, 90));
     }, 100);
+    completionTimerRef.current = window.setTimeout(() => {
+      clearUploadTimers();
+      setProgress(100);
+      setIsUploading(false);
+      onUpload(selectedFile);
+    }, 1000);
   };
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -78,6 +92,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   };
 
   const removeFile = () => {
+    clearUploadTimers();
     setFile(null);
     setErrorMsg(null);
     setProgress(0);

@@ -51,6 +51,42 @@ function sanitizeHtml(html) {
   return body.innerHTML;
 }
 
+function normalizeExtractedText(text) {
+  return text
+    .split('\n')
+    .map(line => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+function htmlToPlainText(html) {
+  const dom = new JSDOM(html);
+  const document = dom.window.document;
+  const blockTags = new Set(['P', 'DIV', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TR']);
+
+  const walk = (node) => {
+    if (node.nodeType === dom.window.Node.TEXT_NODE) {
+      return node.nodeValue || '';
+    }
+    if (node.nodeType !== dom.window.Node.ELEMENT_NODE) {
+      return '';
+    }
+
+    const element = node;
+    if (element.tagName === 'BR') {
+      return '\n';
+    }
+
+    const text = Array.from(element.childNodes).map(walk).join('');
+    if (blockTags.has(element.tagName)) {
+      return `${text}\n`;
+    }
+    return text;
+  };
+
+  return normalizeExtractedText(walk(document.body));
+}
+
 /**
  * Lazy-load PDF.js for Node.js
  * Uses dynamic import to handle ESM module
@@ -115,11 +151,8 @@ async function parseDocx(buffer) {
     // Sanitize HTML
     const cleanHtml = sanitizeHtml(result.value);
 
-    // Extract text from HTML
-    const text = cleanHtml
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    // Extract text from HTML while preserving paragraph, heading, and list boundaries
+    const text = htmlToPlainText(cleanHtml);
 
     return { success: true, text, html: cleanHtml };
   } catch (error) {
@@ -234,19 +267,27 @@ function parseResumeText(text) {
 
   // Extract sections based on common headers
   const sections = [];
-  const sectionKeywords = ['education', 'experience', 'projects', 'skills', 'awards', 'summary', 'objective'];
+  const sectionPatterns = [
+    /^(教育经历|教育背景|学历|教育|education)$/i,
+    /^(工作经历|工作经验|实习经历|实习经验|经历|experience|employment|work experience)$/i,
+    /^(项目经历|项目经验|项目|projects?)$/i,
+    /^(技能专长|专业技能|技能|技术栈|skills?)$/i,
+    /^(奖项荣誉|荣誉奖项|获奖经历|奖项|荣誉|awards?)$/i,
+    /^(自我评价|个人摘要|个人总结|summary|objective|profile)$/i,
+    /^(志愿经历|志愿服务|volunteer)$/i,
+  ];
 
   let currentSection = null;
   lines.forEach(line => {
-    const lowerLine = line.toLowerCase();
-    const isHeader = sectionKeywords.some(kw => lowerLine.includes(kw));
+    const trimmedLine = line.trim();
+    const isHeader = trimmedLine.length < 50 && sectionPatterns.some(pattern => pattern.test(trimmedLine));
 
     // Check if line looks like a section header (short, contains keywords)
-    if (isHeader && line.length < 50 && (line.toUpperCase() === line || /^[A-Z][a-z]+/.test(line))) {
+    if (isHeader) {
       if (currentSection) sections.push(currentSection);
-      currentSection = { title: line.trim(), items: [] };
+      currentSection = { title: trimmedLine, items: [] };
     } else if (currentSection) {
-      currentSection.items.push(line.trim());
+      currentSection.items.push(trimmedLine);
     }
   });
 
@@ -309,4 +350,5 @@ module.exports = {
   parseDocx,
   parsePdf,
   parseResumeText,
+  htmlToPlainText,
 };

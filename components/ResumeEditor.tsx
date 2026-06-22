@@ -95,7 +95,7 @@ const parseLatexToData = (latex: string) => {
          let bulletMatch;
          while ((bulletMatch = itemBodyRegex.exec(secContent)) !== null) {
             let cleanText = bulletMatch[1]
-             .replace(/\\textbf{(.*?)}/g, '<span class="font-bold">$1</span>')
+             .replace(/\\textbf{(.*?)}/g, '$1')
              .trim();
             bullets.push(cleanText);
          }
@@ -340,7 +340,7 @@ export const PDFPreview: React.FC<PDFPreviewProps> = ({ content, isLoading }) =>
                                             {item.bullets.length > 0 && (
                                                 <ul className="list-disc pl-4 space-y-0.5 text-[12px] text-gray-900 marker:text-gray-500 leading-snug">
                                                     {item.bullets.map((bullet, bIdx) => (
-                                                        <li key={bIdx} dangerouslySetInnerHTML={{ __html: bullet }}></li>
+                                                        <li key={bIdx}>{bullet}</li>
                                                     ))}
                                                 </ul>
                                             )}

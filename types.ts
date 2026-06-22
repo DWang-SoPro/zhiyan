@@ -121,6 +121,7 @@ export interface BackendResponse {
   suggestions: string[];
   searchParams?: { location: string; role: string }; // New: specific search command
   personaTags?: string[]; // New: updated user persona tags
+  error?: string;
 }
 
 // Resume Mode Types
