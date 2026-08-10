@@ -114,7 +114,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`relative flex flex-col items-center justify-center p-10 border-2 border-dashed rounded-2xl transition-all cursor-pointer group ${
+          className={`relative flex flex-col items-center justify-center p-5 border-2 border-dashed rounded-2xl transition-all cursor-pointer group ${
             isDragging
               ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-500/10'
               : errorMsg
@@ -129,12 +129,12 @@ export const FileUpload: React.FC<FileUploadProps> = ({
             accept={accept}
             className="hidden"
           />
-          <div className={`w-14 h-14 rounded-full flex items-center justify-center mb-5 transition-transform group-hover:scale-110 ${
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-3 transition-transform group-hover:scale-110 ${
             errorMsg ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-500' : 'bg-zinc-100 dark:bg-white/5 text-zinc-500 dark:text-zinc-400'
           }`}>
-            {errorMsg ? <AlertCircle size={28} /> : <UploadCloud size={28} />}
+            {errorMsg ? <AlertCircle size={20} /> : <UploadCloud size={20} />}
           </div>
-          <p className="text-base font-medium text-zinc-900 dark:text-white mb-2">
+          <p className="text-sm font-medium text-zinc-900 dark:text-white mb-1">
             {isDragging ? t('resumeOptimize.upload.dropFile') : t('resumeOptimize.upload.clickOrDrag')}
           </p>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 text-center max-w-[240px]">

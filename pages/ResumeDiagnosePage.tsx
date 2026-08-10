@@ -92,9 +92,9 @@ const ResumeDiagnosePage: React.FC = () => {
   const isValid = file !== null && jdText.trim().length > 50;
 
   return (
-    <div className="h-full flex flex-col p-6 max-w-4xl mx-auto animate-fade-in overflow-y-auto pb-24">
+    <div className="h-full flex flex-col p-6 max-w-4xl mx-auto animate-fade-in overflow-hidden pb-4">
       {/* Header */}
-      <div className="flex flex-col items-center justify-center space-y-4 mb-10 mt-4">
+      <div className="flex flex-col items-center justify-center space-y-2 mb-4 mt-2">
         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center shadow-lg shadow-rose-500/20">
           <Stethoscope className="w-8 h-8 text-white" />
         </div>
@@ -165,11 +165,11 @@ const ResumeDiagnosePage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-4">
           {/* Progress Indicators */}
-          <div className="flex items-center justify-center w-full max-w-md mx-auto mb-8">
+          <div className="flex items-center justify-center w-full max-w-md mx-auto mb-4">
             <div className={`flex flex-col items-center ${step >= 1 ? 'text-rose-500' : 'text-zinc-400'}`}>
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold mb-2 transition-colors ${
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm mb-1 transition-colors ${
                 step >= 1 ? 'bg-rose-500 text-white' : 'bg-zinc-200 dark:bg-white/10 text-zinc-500'
               }`}>
                 1
@@ -182,7 +182,7 @@ const ResumeDiagnosePage: React.FC = () => {
             }`} />
             
             <div className={`flex flex-col items-center ${step >= 2 ? 'text-rose-500' : 'text-zinc-400'}`}>
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold mb-2 transition-colors ${
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm mb-1 transition-colors ${
                 step >= 2 ? 'bg-rose-500 text-white' : 'bg-zinc-200 dark:bg-white/10 text-zinc-500'
               }`}>
                 2
@@ -191,18 +191,18 @@ const ResumeDiagnosePage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Step 1: Upload Resume */}
-            <div className={`p-6 rounded-2xl border transition-all duration-300 ${
+            <div className={`p-4 rounded-2xl border transition-all duration-300 ${
               step === 1 
                 ? 'border-rose-500/50 bg-white dark:bg-surface shadow-sm' 
                 : 'border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-surface/50 opacity-70'
             }`}>
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center text-rose-500">
-                  <FileText size={18} />
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center text-rose-500">
+                  <FileText size={15} />
                 </div>
-                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">上传你的简历</h3>
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-white">上传你的简历</h3>
               </div>
               
               <FileUpload
@@ -226,16 +226,16 @@ const ResumeDiagnosePage: React.FC = () => {
             </div>
 
             {/* Step 2: JD Input */}
-            <div className={`p-6 rounded-2xl border transition-all duration-300 ${
+            <div className={`p-4 rounded-2xl border transition-all duration-300 ${
               step === 2 
                 ? 'border-rose-500/50 bg-white dark:bg-surface shadow-sm' 
                 : 'border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-surface/50 opacity-70'
             }`}>
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 flex items-center justify-center text-indigo-500">
-                  <Briefcase size={18} />
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 flex items-center justify-center text-indigo-500">
+                  <Briefcase size={15} />
                 </div>
-                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">输入岗位描述 (JD)</h3>
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-white">输入岗位描述 (JD)</h3>
               </div>
               
               <div className="relative">
@@ -244,7 +244,7 @@ const ResumeDiagnosePage: React.FC = () => {
                   onChange={(e) => setJdText(e.target.value)}
                   onFocus={() => setStep(2)}
                   placeholder="在此粘贴目标岗位的职责要求与职位描述..."
-                  className="w-full h-[220px] p-4 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-black/50 text-zinc-900 dark:text-white placeholder-zinc-400 focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 outline-none resize-none transition-all"
+                  className="w-full h-[140px] p-3 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-black/50 text-zinc-900 dark:text-white placeholder-zinc-400 focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 outline-none resize-none transition-all"
                 />
                 <div className="absolute bottom-3 right-3 text-xs text-zinc-400">
                   {jdText.length} 字符
@@ -265,7 +265,7 @@ const ResumeDiagnosePage: React.FC = () => {
           )}
 
           {/* Action Area */}
-          <div className="flex flex-col items-center justify-center pt-6 pb-10">
+          <div className="flex flex-col items-center justify-center pt-2 pb-2">
             <button
               onClick={handleStartDiagnosis}
               disabled={isDiagnosing}
