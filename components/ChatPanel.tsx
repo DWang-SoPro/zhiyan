@@ -388,22 +388,22 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
         {/* Custom Mobile Content (Non-Chat Tabs on Mobile) */}
         {shouldShowCustomMobile && renderMobileContent && (
-             <div className="w-full h-full flex flex-col bg-slate-50 dark:bg-[#09090b] overflow-hidden">
+             <div className="w-full h-full flex flex-col bg-white dark:bg-black overflow-hidden">
                  {renderMobileContent(activeTab)}
              </div>
         )}
 
         {/* Fallback Mobile Content (If no custom render but rightContent exists, e.g. Resume Editor) */}
         {shouldShowCustomMobile && !renderMobileContent && rightContent && (
-             <div className="w-full h-full flex flex-col bg-slate-50 dark:bg-[#09090b]">
+             <div className="w-full h-full flex flex-col bg-white dark:bg-black">
                  {rightContent}
              </div>
         )}
 
         {/* Right Panel (Desktop Only) */}
         {shouldShowRightPanel && (
-          <div 
-             className="flex flex-col bg-slate-50 dark:bg-[#09090b] relative h-full"
+          <div
+             className="flex flex-col bg-white dark:bg-black relative h-full"
              style={{ width: `${rightPanelPercentage}%` }}
           >
             {rightContent}

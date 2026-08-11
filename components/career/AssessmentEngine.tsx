@@ -317,9 +317,9 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
   }, [backgroundInfo, competencyResult, finalReport, growthAdvice, hollandResult, reportOptions, valueResult]);
 
   return (
-    <div className="flex min-h-[720px] overflow-hidden rounded-2xl border border-zinc-200 bg-white/80 shadow-xl shadow-zinc-900/5 backdrop-blur dark:border-white/10 dark:bg-[#09090b]/90">
+    <div className="flex min-h-[720px] overflow-hidden bg-white/80 dark:bg-[#09090b]/90">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="border-b border-zinc-200/80 bg-gradient-to-r from-white via-white to-emerald-50/60 px-5 py-5 dark:border-white/10 dark:from-[#09090b] dark:via-[#09090b] dark:to-emerald-500/10 md:px-6">
+        <div className="bg-gradient-to-r from-white via-white to-emerald-50/60 px-5 py-5 dark:from-[#09090b] dark:via-[#09090b] dark:to-emerald-500/10 md:px-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
@@ -362,7 +362,7 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
 
         <div className="flex-1 overflow-y-auto px-5 py-5 md:px-6">
           {isLoading && (
-            <div className="mb-5 rounded-3xl border border-blue-200 bg-blue-50/90 p-4 text-sm text-blue-700 dark:border-blue-400/20 dark:bg-blue-500/10 dark:text-blue-200">
+            <div className="mb-5 bg-blue-50/90 p-4 text-sm text-blue-700 dark:bg-blue-500/10 dark:text-blue-200">
               <div className="flex items-center gap-3">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 AI 正在生成生涯规划报告，并继续为目标岗位生成成长建议...
@@ -371,7 +371,7 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
           )}
 
           {error && (
-            <div className="mb-5 rounded-3xl border border-red-200 bg-red-50/90 p-4 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-200">
+            <div className="mb-5 bg-red-50/90 p-4 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-200">
               <div className="flex items-start gap-3">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -380,7 +380,7 @@ export const AssessmentEngine: React.FC<AssessmentEngineProps> = ({ onViewReport
           )}
 
           {!hasStarted && (
-            <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-6 shadow-sm dark:border-emerald-400/20 dark:from-emerald-500/10 dark:via-white/5 dark:to-sky-500/10">
+            <section className="bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-6 dark:from-emerald-500/10 dark:via-white/5 dark:to-sky-500/10">
               <div className="max-w-3xl">
                 <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-black/20 dark:text-emerald-300 dark:ring-emerald-400/20">
                   <Sparkles className="h-3.5 w-3.5" />

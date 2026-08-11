@@ -27,7 +27,7 @@ const TREEHOLE_STARTERS = [
 ];
 
 const TreeholeWelcome = ({ onPick }: { onPick: (prompt: string) => void }) => (
-  <div className="h-1/2 self-start w-full flex flex-col bg-white dark:bg-zinc-900 rounded-2xl border border-purple-200/70 dark:border-purple-400/20 shadow-sm p-4 overflow-y-auto">
+  <div className="h-1/2 self-start w-full flex flex-col bg-white dark:bg-zinc-900 rounded-2xl border border-purple-200/70 dark:border-purple-400/20 shadow-sm p-4 overflow-y-auto mt-auto mb-6">
     <div className="mb-3">
       <h2 className="text-base font-semibold text-zinc-950 dark:text-white">
         先选一个轻一点的入口

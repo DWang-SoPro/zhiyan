@@ -60,8 +60,8 @@ export const SortSelect: React.FC<SortSelectProps> = ({
   };
 
   return (
-    <div className="space-y-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-white/10 p-4">
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-100 dark:border-white/5 pb-3">
+    <div className="space-y-4 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-white/10 p-3">
+      <div className="flex items-center justify-between gap-3 border-b border-zinc-100 dark:border-white/5 pb-2">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">选择并排序</h3>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
@@ -73,9 +73,9 @@ export const SortSelect: React.FC<SortSelectProps> = ({
         </span>
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-3">
         {groups.map((group) => (
-          <section key={group.category || 'all'} className="space-y-3 animate-fade-in">
+          <section key={group.category || 'all'} className="space-y-2 animate-fade-in">
             {groupByCategory && (
               <div className="flex items-center gap-2">
                 <div className="h-px flex-1 bg-zinc-100 dark:bg-white/5" />
@@ -86,7 +86,7 @@ export const SortSelect: React.FC<SortSelectProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {group.items.map((item) => {
                 const selectedIndex = selected.indexOf(item.id);
                 const isSelected = selectedIndex !== -1;
@@ -131,24 +131,24 @@ export const SortSelect: React.FC<SortSelectProps> = ({
                       type="button"
                       onClick={() => toggleItem(item.id)}
                       disabled={isLocked}
-                      className={`flex h-full min-h-[112px] w-full gap-3 p-4 text-left transition-all duration-200 ${
+                      className={`flex h-full w-full gap-2 p-3 text-left transition-all duration-200 ${
                         isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
                       }`}
                     >
                       <span
-                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-all duration-200 ${
+                        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all duration-200 ${
                           isSelected
                             ? 'bg-gradient-to-br from-blue-500 to-purple-500 text-white shadow-lg shadow-blue-500/20'
                             : 'bg-zinc-100 text-zinc-400 dark:bg-white/10 dark:text-zinc-500'
                         }`}
                         aria-hidden="true"
                       >
-                        {isSelected ? orderMark : <Check className="h-4 w-4 opacity-30" />}
+                        {isSelected ? orderMark : <Check className="h-3.5 w-3.5 opacity-30" />}
                       </span>
 
-                      <span className="min-w-0 flex-1 pr-14">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                      <span className="min-w-0 flex-1 pr-12">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
                             {item.name}
                           </span>
                           {!groupByCategory && item.category && (
@@ -158,7 +158,7 @@ export const SortSelect: React.FC<SortSelectProps> = ({
                           )}
                         </span>
                         {item.description && (
-                          <span className="mt-2 block text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                          <span className="mt-1 block text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
                             {item.description}
                           </span>
                         )}

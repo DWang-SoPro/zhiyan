@@ -250,12 +250,12 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
   }
 
   return (
-    <aside className="relative flex h-full w-full min-w-[280px] shrink-0 flex-col overflow-hidden border-l border-zinc-200 bg-slate-50/95 shadow-2xl shadow-zinc-900/5 backdrop-blur-xl transition-all duration-300 dark:border-white/10 dark:bg-[#09090b]/95 lg:w-1/5 lg:max-w-[380px]">
+    <aside className="relative flex h-full w-full min-w-[280px] shrink-0 flex-col overflow-hidden bg-white/95 transition-all duration-300 dark:bg-[#09090b]/95 lg:w-[260px]">
       <div className="pointer-events-none absolute inset-0 opacity-[0.04] dark:opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(#71717a 1px, transparent 1px), linear-gradient(90deg, #71717a 1px, transparent 1px)', backgroundSize: '20px 20px' }} />
       <div className="pointer-events-none absolute -right-24 top-10 h-48 w-48 rounded-full bg-emerald-400/10 blur-3xl" />
       <div className="pointer-events-none absolute -left-24 bottom-10 h-48 w-48 rounded-full bg-rose-400/10 blur-3xl" />
 
-      <div className="relative z-10 flex items-start justify-between gap-3 border-b border-zinc-200/70 px-5 py-4 dark:border-white/10">
+      <div className="relative z-10 flex items-center justify-between gap-3 px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200 bg-white text-emerald-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-emerald-300">
@@ -265,9 +265,6 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
               <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-900 dark:text-white">
                 职业定位面板
               </h2>
-              <p className="mt-0.5 text-[10px] font-mono uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-                3-Circle Positioning
-              </p>
             </div>
           </div>
         </div>
@@ -283,7 +280,7 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
       </div>
 
       <div className="relative z-10 flex-1 overflow-y-auto px-5 py-5">
-        <section className="rounded-3xl border border-zinc-200 bg-white/70 p-4 shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-black/30">
+        <section className="p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
@@ -360,7 +357,7 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
           </div>
         </section>
 
-        <section className="mt-4 rounded-3xl border border-zinc-200 bg-white/70 p-4 shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-black/30">
+        <section className="mt-4 p-4">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
@@ -398,7 +395,7 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
                     <div className={`absolute left-4 top-10 h-7 w-0.5 rounded-full transition-colors duration-300 ${connectorDone ? styles.connector : 'bg-zinc-200 dark:bg-white/10'}`} />
                   )}
 
-                  <div className={`relative flex items-center gap-3 rounded-2xl border p-3 transition-all duration-300 ${status === 'completed' || status === 'current' ? styles.active : 'border-zinc-200 bg-zinc-50/70 text-zinc-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400'}`}>
+                  <div className={`relative flex items-center gap-3 rounded-xl p-3 transition-all duration-300 ${status === 'completed' || status === 'current' ? styles.active : 'text-zinc-500 dark:text-zinc-400'}`}>
                     <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-950 dark:ring-white/10">
                       {status === 'completed' ? (
                         <CheckCircle2 className={`h-4 w-4 ${styles.icon}`} />
@@ -431,7 +428,7 @@ export const ProgressPanel: React.FC<ProgressPanelProps> = ({
           </div>
         </section>
 
-        <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3 text-xs leading-relaxed text-zinc-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400">
+        <div className="mt-4 p-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
           <div className="mb-1 flex items-center gap-2 font-semibold text-zinc-700 dark:text-zinc-200">
             <Brain className="h-3.5 w-3.5" />
             当前定位信号
