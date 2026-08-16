@@ -3,14 +3,15 @@ import { Loader2, ZoomIn, ZoomOut, RotateCcw, FileText } from 'lucide-react';
 import { renderAsync } from 'docx-preview';
 
 interface OriginalDocxPreviewProps {
-  file: File;
+  documentBlob: Blob;
+  fileName?: string;
   defaultScale?: number;
 }
 
 const PAGE_WIDTH_MM = 210;
 const PAGE_HEIGHT_MM = 297;
 
-export const OriginalDocxPreview: React.FC<OriginalDocxPreviewProps> = ({ file, defaultScale }) => {
+export const OriginalDocxPreview: React.FC<OriginalDocxPreviewProps> = ({ documentBlob, fileName, defaultScale }) => {
   const [scale, setScale] = useState(defaultScale ?? 0.85);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +32,7 @@ export const OriginalDocxPreview: React.FC<OriginalDocxPreviewProps> = ({ file, 
         // Clear any previous preview before rendering the new document
         containerRef.current.innerHTML = '';
 
-        const blob = new Blob([await file.arrayBuffer()]);
+        const blob = new Blob([await documentBlob.arrayBuffer()]);
         await renderAsync(blob, containerRef.current, undefined, {
           className: 'docx-preview',
           inWrapper: true,
@@ -70,7 +71,7 @@ export const OriginalDocxPreview: React.FC<OriginalDocxPreviewProps> = ({ file, 
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [documentBlob]);
 
   const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.1, 2.0));
   const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.1, 0.4));
@@ -99,7 +100,7 @@ export const OriginalDocxPreview: React.FC<OriginalDocxPreviewProps> = ({ file, 
       <div className="h-12 bg-white dark:bg-[#27272a] border-b border-zinc-200 dark:border-black/50 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
         <div className="flex items-center gap-2 px-2 py-1 rounded bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/5 text-zinc-600 dark:text-neutral-400">
           <FileText size={14} />
-          <span className="text-xs font-mono font-medium truncate max-w-[180px]">{file.name}</span>
+          <span className="text-xs font-mono font-medium truncate max-w-[180px]">{fileName ?? ''}</span>
         </div>
 
         <div className="flex items-center gap-2">

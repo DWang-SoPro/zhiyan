@@ -10,14 +10,15 @@ const getPdfJs = async () => {
 };
 
 interface OriginalPDFPreviewProps {
-  file: File;
+  documentBlob: Blob;
+  fileName?: string;
   defaultScale?: number;
 }
 
-export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file, defaultScale }) => {
+export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ documentBlob, fileName, defaultScale }) => {
   const [pdf, setPdf] = useState<any>(null);
   const [numPages, setNumPages] = useState(0);
-  const [scale, setScale] = useState(defaultScale ?? 1.25);
+  const [scale, setScale] = useState(defaultScale ?? 1.0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +31,7 @@ export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file, de
       setError(null);
       try {
         const pdfjsLib = await getPdfJs();
-        const arrayBuffer = await file.arrayBuffer();
+        const arrayBuffer = await documentBlob.arrayBuffer();
         loadedPdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         if (cancelled) {
           loadedPdf.destroy?.();
@@ -50,11 +51,11 @@ export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file, de
       cancelled = true;
       loadedPdf?.destroy?.();
     };
-  }, [file]);
+  }, [documentBlob]);
 
   const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.25, 3.0));
   const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.25, 0.75));
-  const handleResetZoom = () => setScale(defaultScale ?? 1.25);
+  const handleResetZoom = () => setScale(defaultScale ?? 1.0);
 
   return (
     <div className="h-full flex flex-col bg-white dark:bg-[#18181b]">
@@ -66,7 +67,7 @@ export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file, de
       {/* Toolbar */}
       <div className="h-12 bg-white dark:bg-[#27272a] border-b border-zinc-200 dark:border-black/50 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
         <div className="flex items-center gap-2 px-2 py-1 rounded bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/5 text-zinc-600 dark:text-neutral-400">
-          <span className="text-xs font-mono font-medium truncate max-w-[180px]">{file.name}</span>
+          <span className="text-xs font-mono font-medium truncate max-w-[180px]">{fileName ?? ''}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -117,7 +118,7 @@ export const OriginalPDFPreview: React.FC<OriginalPDFPreviewProps> = ({ file, de
 
         {!loading && !error && Array.from({ length: numPages }, (_, i) => (
           <PDFPage
-            key={`pdf-page-${file.name}-${i + 1}-${numPages}`}
+            key={`pdf-page-${fileName ?? 'doc'}-${i + 1}-${numPages}`}
             pdf={pdf}
             pageNumber={i + 1}
             scale={scale}

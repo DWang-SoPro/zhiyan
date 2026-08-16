@@ -122,23 +122,15 @@ function isPdfFile(file: File): boolean {
 async function exportPdfWithOverlay(
   resumeData: any,
   originalFile: File,
-  textPositions: any[],
+  _textPositions?: any[] | null,
 ): Promise<Blob> {
   const { buildModificationMap } = await import('./docxEditor');
   const modifications = buildModificationMap(resumeData);
 
-  // Match modifications to text positions
-  const overlayMods: any[] = [];
-  for (const [original, rewritten] of modifications) {
-    if (!original || original === rewritten || original.length < 3) continue;
-    // Find text position entries that contain the original text
-    for (const pos of textPositions) {
-      if (pos.text && pos.text.includes(original)) {
-        overlayMods.push({ ...pos, original, rewritten });
-        break;
-      }
-    }
-  }
+  // The server reconstructs text blocks itself, so we only send original → rewritten pairs.
+  const overlayMods = Array.from(modifications.entries())
+    .filter(([original, rewritten]) => original && rewritten && original !== rewritten && original.length >= 3)
+    .map(([original, rewritten]) => ({ original, rewritten }));
 
   const formData = new FormData();
   formData.append('file', originalFile);
@@ -327,6 +319,62 @@ export async function generatePdfBlob(
 // Format date for filename
 function formatDate(date: Date): string {
   return date.toISOString().split('T')[0];
+}
+
+// Build the [{ original, rewritten }] pairs the server needs for the PDF overlay.
+async function buildModificationPairs(resumeData: ResumeData) {
+  const { buildModificationMap } = await import('./docxEditor');
+  return Array.from(buildModificationMap(resumeData).entries())
+    .filter(([original, rewritten]) => original && rewritten && original !== rewritten && original.length >= 3)
+    .map(([original, rewritten]) => ({ original, rewritten }));
+}
+
+/**
+ * Generate a modified DOCX blob by editing the original file in place
+ * (preserves all original formatting). Returns the original file unchanged
+ * when there are no modifications.
+ */
+export async function generateModifiedDocx(originalFile: File, resumeData: ResumeData): Promise<Blob> {
+  const { buildModificationMap, editOriginalDocx } = await import('./docxEditor');
+  const modifications = buildModificationMap(resumeData);
+  if (modifications.size === 0) return originalFile;
+  return editOriginalDocx(originalFile, modifications);
+}
+
+/**
+ * Generate a modified PDF blob via the server-side overlay
+ * (preserves original layout, embedded CJK font).
+ */
+export async function generateModifiedPdf(originalFile: File, resumeData: ResumeData): Promise<Blob> {
+  const modifications = await buildModificationPairs(resumeData);
+
+  const formData = new FormData();
+  formData.append('file', originalFile);
+  formData.append('modifications', JSON.stringify(modifications));
+
+  const response = await fetch('/api/resume/export-pdf', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: 'PDF export failed' }));
+    throw new Error(err.error || 'PDF export failed');
+  }
+
+  return response.blob();
+}
+
+// Trigger a browser download for a blob.
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 // Export with loading state

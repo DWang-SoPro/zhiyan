@@ -10,8 +10,6 @@ import JSZip from 'jszip';
 
 // ── helpers ──────────────────────────────────────────────────────────
 
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 const xmlEscape = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -48,243 +46,119 @@ export function buildModificationMap(resumeData: any): Map<string, string> {
 
 // ── core replacement logic ───────────────────────────────────────────
 
+interface TextSegment {
+  /** index in the XML string just after the opening <w:t ...> tag's '>' */
+  textStart: number;
+  /** index in the XML string where the closing </w:t> begins */
+  textEnd: number;
+  /** decoded text content */
+  text: string;
+}
+
 /**
- * Replace text inside a DOCX XML string.
+ * Collect every <w:t> element in document order, recording its text and the
+ * exact character positions of the text content within the XML string.
+ */
+function collectSegments(xml: string): TextSegment[] {
+  const segments: TextSegment[] = [];
+  const tRegex = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g;
+  let m: RegExpExecArray | null;
+  while ((m = tRegex.exec(xml)) !== null) {
+    const full = m[0];
+    const textStart = m.index + full.indexOf('>') + 1;
+    const textEnd = m.index + full.lastIndexOf('</w:t>');
+    segments.push({ textStart, textEnd, text: xmlUnescape(m[1]) });
+  }
+  return segments;
+}
+
+/**
+ * Replace text inside a DOCX XML string, correctly handling the case where the
+ * search text spans multiple <w:t> elements (e.g. formatting changes mid-run).
  *
- * DOCX text is stored inside <w:t> elements, optionally split across
- * multiple runs (<w:r>) due to formatting changes.  We handle both the
- * simple case (one <w:t>) and the split case (multiple consecutive <w:t>).
+ * Strategy (index-safe, no corruption):
+ *  1. Collect all <w:t> segments with their positions once.
+ *  2. Match each modification against the concatenated flat text.
+ *  3. Distribute the rewritten text across the affected segments.
+ *  4. Rebuild the XML by rewriting segments in reverse order so earlier
+ *     positions stay valid.
  */
 function replaceInDocxXml(xml: string, search: string, replace: string): string {
   if (!search || search === replace) return xml;
-  const escapedSearch = escapeRegex(search);
-  const replaceEscaped = xmlEscape(replace);
-  const searchUnescaped = xmlUnescape(search);
+  const segments = collectSegments(xml);
+  if (segments.length === 0) return xml;
 
-  // ---- case 1: text is wholly inside a single <w:t> (very common) ----
-  // Try both the raw search text and its XML-escaped version
-  for (const needle of [escapedSearch, escapeRegex(searchUnescaped)]) {
-    const re = new RegExp(
-      `(<w:t(?:\\s[^>]*)?>)(${needle})(</w:t>)`,
-      'g'
-    );
-    if (re.test(xml)) {
-      re.lastIndex = 0;
-      return xml.replace(re, `$1${replaceEscaped}$3`);
-    }
-  }
+  // Working copy of each segment's text.
+  const newTexts = segments.map((s) => s.text);
 
-  // ---- case 2: text is split across consecutive <w:r> elements ------
-  return replaceSplitText(xml, search, replaceEscaped);
-}
+  // --- locate the match within the flat text ---
+  let flat = '';
+  const charToSeg: number[] = [];
+  const flatStarts: number[] = [];
+  newTexts.forEach((t, si) => {
+    flatStarts[si] = flat.length;
+    for (let i = 0; i < t.length; i++) charToSeg.push(si);
+    flat += t;
+  });
 
-/**
- * Handle text that spans multiple <w:r> runs (e.g. formatting changes
- * mid-sentence: bold/italic/color).
- *
- * Strategy:
- *  1. Walk the XML and group consecutive runs (everything between
- *     <w:r> and </w:r>).
- *  2. Extract the text from each run's <w:t> elements.
- *  3. Concatenate into a flat string, search for `search`.
- *  4. If found, redistribute `replace` proportionally across the runs.
- *  5. Rebuild that section of XML.
- */
-function replaceSplitText(
-  xml: string,
-  search: string,
-  replaceEscaped: string
-): string {
-  // A run: <w:r> ... <w:t ...>text</w:t> ... </w:r>
-  // We look for sequences of consecutive runs that have w:t children.
-  const runRegex = /<w:r[\s>](?:(?!<w:r\b)[\s\S])*?<\/w:r>/g;
-
-  // Collect all runs with position info
-  interface RunSpan {
-    start: number;
-    end: number;
-    rawXml: string;
-    texts: string[]; // unescaped text content of each w:t in order
-    tMatches: Array<{ start: number; end: number; text: string }>; // positions within rawXml
-  }
-
-  const runs: RunSpan[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = runRegex.exec(xml)) !== null) {
-    const rawXml = m[0];
-    const tRegex = /<w:t(\s[^>]*)?>([\s\S]*?)<\/w:t>/g;
-    const texts: string[] = [];
-    const tMatches: Array<{ start: number; end: number; text: string }> = [];
-
-    let tm: RegExpExecArray | null;
-    while ((tm = tRegex.exec(rawXml)) !== null) {
-      const unescaped = xmlUnescape(tm[2]);
-      texts.push(unescaped);
-      tMatches.push({
-        start: tm.index + tm[0].indexOf('>', tm[0].indexOf('<w:t')) + 1,
-        end: tm.index + tm[0].lastIndexOf('</w:t>'),
-        text: tm[2], // original (possibly escaped) text
-      });
-    }
-
-    if (texts.length > 0) {
-      runs.push({
-        start: m.index,
-        end: m.index + rawXml.length,
-        rawXml,
-        texts,
-        tMatches,
-      });
-    }
-  }
-
-  if (runs.length === 0) return xml;
-
-  // Group consecutive runs and check each group's concatenated text
-  interface RunGroup {
-    runs: RunSpan[];
-    flatText: string;
-    charToRun: number[]; // flatText char index → run index within group
-  }
-
-  let result = xml;
-
-  // Build groups of consecutive runs
-  let i = 0;
-  while (i < runs.length) {
-    const group: RunSpan[] = [];
-    while (i < runs.length) {
-      if (group.length === 0) {
-        group.push(runs[i]);
-        i++;
-      } else {
-        // Check if there's only whitespace/XML between runs
-        const gap = xml.slice(group[group.length - 1].end, runs[i].start);
-        if (/^[\s]*$/.test(gap) || gap.length < 20) {
-          group.push(runs[i]);
-          i++;
+  let idx = flat.indexOf(search);
+  let normalized = false;
+  if (idx === -1) {
+    // Whitespace-tolerant fallback: collapse all whitespace on both sides.
+    const collapse = (s: string) => s.replace(/\s+/g, '');
+    const flatCollapsed = collapse(flat);
+    const searchCollapsed = collapse(search);
+    const cIdx = flatCollapsed.indexOf(searchCollapsed);
+    if (cIdx !== -1) {
+      // Map collapsed index back to raw index (approx: walk the collapsed string).
+      let raw = 0;
+      let collapsed = 0;
+      while (collapsed < cIdx && raw < flat.length) {
+        if (/\s/.test(flat[raw])) {
+          raw++;
         } else {
-          break;
+          raw++;
+          collapsed++;
         }
       }
+      idx = raw;
+      normalized = true;
     }
-
-    // Concatenate text from all runs in this group
-    let flatText = '';
-    const charToRun: number[] = [];
-    for (let g = 0; g < group.length; g++) {
-      for (const t of group[g].texts) {
-        for (let c = 0; c < t.length; c++) {
-          charToRun.push(g);
-        }
-        flatText += t;
-      }
-    }
-
-    // Search for `search` in the concatenated text
-    const idx = flatText.indexOf(search);
-    if (idx === -1) continue;
-
-    // Found! Now redistribute `replace` across the runs.
-    const endIdx = idx + search.length;
-    const replaceText = replaceEscaped; // already escaped for XML
-
-    // For each run, compute: how many chars of search it contributed,
-    // and allocate proportional chars from replace.
-    const searchCharsByRun = new Map<number, number>();
-    for (let c = idx; c < endIdx; c++) {
-      const runIdx = charToRun[c];
-      searchCharsByRun.set(runIdx, (searchCharsByRun.get(runIdx) || 0) + 1);
-    }
-
-    const totalSearchChars = endIdx - idx;
-    const totalReplaceChars = replaceText.length;
-    const ratio = totalSearchChars > 0 ? totalReplaceChars / totalSearchChars : 1;
-
-    let replacePos = 0;
-    const newTextByRun = new Map<number, string>();
-
-    for (let g = 0; g < group.length; g++) {
-      const contributed = searchCharsByRun.get(g) || 0;
-      if (contributed === 0) {
-        newTextByRun.set(g, group[g].texts.join(''));
-        continue;
-      }
-
-      const allocateChars = Math.max(1, Math.round(contributed * ratio));
-      const portion = replaceText.slice(replacePos, replacePos + allocateChars);
-      replacePos += allocateChars;
-
-      // Reconstruct this run's text: find where the search text starts/ends
-      // within this run's concatenated text
-      let runTextStart = 0;
-      for (let c = 0; c < idx; c++) {
-        if (charToRun[c] === g) runTextStart++;
-      }
-      let runTextEnd = runTextStart;
-      for (let c = idx; c < endIdx; c++) {
-        if (charToRun[c] === g) runTextEnd++;
-      }
-
-      const origRunText = group[g].texts.join('');
-      const before = origRunText.slice(0, runTextStart);
-      const after = origRunText.slice(runTextEnd);
-      newTextByRun.set(g, before + portion + after);
-    }
-
-    // Assign any leftover chars to the last run
-    if (replacePos < replaceText.length) {
-      const lastIdx = group.length - 1;
-      newTextByRun.set(lastIdx, (newTextByRun.get(lastIdx) || '') + replaceText.slice(replacePos));
-    }
-
-    // Rebuild XML for this group
-    for (let g = 0; g < group.length; g++) {
-      const run = group[g];
-      const newRunText = newTextByRun.get(g) || run.texts.join('');
-
-      // Distribute the new text proportionally across the t elements
-      if (run.tMatches.length === 1) {
-        // Simple: one w:t element gets all the text
-        const tm = run.tMatches[0];
-        const beforeRun = run.rawXml.slice(0, tm.start);
-        const afterRun = run.rawXml.slice(tm.end);
-        const newRawXml = beforeRun + xmlEscape(newRunText) + afterRun;
-        result = replaceRange(result, run.start, run.end, newRawXml);
-      } else {
-        // Multiple w:t elements — distribute proportionally
-        const origLengths = run.texts.map((t) => t.length);
-        const totalOrig = origLengths.reduce((a, b) => a + b, 0) || 1;
-        let newRawXml = run.rawXml;
-        let pos = 0;
-
-        for (let t = 0; t < run.tMatches.length; t++) {
-          const tm = run.tMatches[t];
-          const proportion = origLengths[t] / totalOrig;
-          const tLen = t === run.tMatches.length - 1
-            ? newRunText.length - pos
-            : Math.round(newRunText.length * proportion);
-          const portion = newRunText.slice(pos, Math.min(pos + tLen, newRunText.length));
-          pos += tLen;
-
-          newRawXml =
-            newRawXml.slice(0, tm.start) +
-            xmlEscape(portion) +
-            newRawXml.slice(tm.end);
-        }
-        result = replaceRange(result, run.start, run.end, newRawXml);
-      }
-    }
-
-    // Only replace the first occurrence
-    break;
   }
 
-  return result;
-}
+  if (idx === -1) return xml;
 
-function replaceRange(s: string, start: number, end: number, replacement: string): string {
-  return s.slice(0, start) + replacement + s.slice(end);
+  const searchRawLength = normalized ? search.replace(/\s+/g, '').length : search.length;
+  const endIdx = idx + searchRawLength;
+
+  const firstSeg = charToSeg[idx];
+  const lastSeg = charToSeg[Math.min(endIdx - 1, charToSeg.length - 1)];
+  if (firstSeg === undefined || lastSeg === undefined) return xml;
+
+  const startOffset = idx - flatStarts[firstSeg];
+  const endOffset = endIdx - flatStarts[lastSeg];
+
+  for (let si = firstSeg; si <= lastSeg; si++) {
+    if (si === firstSeg && si === lastSeg) {
+      newTexts[si] = newTexts[si].slice(0, startOffset) + replace + newTexts[si].slice(endOffset);
+    } else if (si === firstSeg) {
+      newTexts[si] = newTexts[si].slice(0, startOffset) + replace;
+    } else if (si === lastSeg) {
+      newTexts[si] = newTexts[si].slice(endOffset);
+    } else {
+      newTexts[si] = '';
+    }
+  }
+
+  // Rebuild in reverse order so earlier positions remain valid.
+  let result = xml;
+  for (let si = segments.length - 1; si >= 0; si--) {
+    const seg = segments[si];
+    if (newTexts[si] !== seg.text) {
+      result = result.slice(0, seg.textStart) + xmlEscape(newTexts[si]) + result.slice(seg.textEnd);
+    }
+  }
+  return result;
 }
 
 // ── public API ───────────────────────────────────────────────────────

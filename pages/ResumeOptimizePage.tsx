@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { FileText, Wand2, CheckCircle, Loader2, Sparkles, Download, RotateCcw, Layout } from 'lucide-react';
+import { FileText, Wand2, CheckCircle, Loader2, Sparkles, Download, RotateCcw } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { 
   resetConsecutiveAccepts, 
@@ -22,7 +22,7 @@ import { DocumentPreview } from '../components/DocumentPreview';
 import { OriginalPDFPreview } from '../components/OriginalPDFPreview';
 import { OriginalDocxPreview } from '../components/OriginalDocxPreview';
 import { FileUpload } from '../components/shared/FileUpload';
-import { exportResume } from '../services/exportService';
+import { exportResume, generateModifiedDocx, generateModifiedPdf, downloadBlob } from '../services/exportService';
 import { TEMPLATE_REGISTRY } from '../components/templates';
 import { useLanguage } from '../hooks/useLanguage';
 import {
@@ -55,9 +55,6 @@ const ResumeOptimizePage: React.FC = () => {
 
   // Mode state
   const [mode, setMode] = useState<ResumeMode>(() => getResumeMode());
-
-  // Preview mode: template-based or regenerated file-format
-  const [previewMode, setPreviewMode] = useState<'template' | 'document'>('template');
 
   // Progress step
   const [currentStep, setCurrentStep] = useState<ProgressStep>('upload');
@@ -106,6 +103,50 @@ const ResumeOptimizePage: React.FC = () => {
 
   // Export state
   const [isExporting, setIsExporting] = useState(false);
+
+  // Modified-document preview state (original file + applied edits)
+  const [currentDocumentBlob, setCurrentDocumentBlob] = useState<Blob | null>(null);
+  const [isRefreshingDocument, setIsRefreshingDocument] = useState(false);
+  const [documentRefreshError, setDocumentRefreshError] = useState<string | null>(null);
+
+  // Refs keep the latest values available to the debounced document refresher
+  // without forcing it to re-create on every state change.
+  const uploadedFileRef = useRef<File | null>(null);
+  const resumeDataRef = useRef<ResumeData | null>(null);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => { uploadedFileRef.current = uploadedFile; }, [uploadedFile]);
+  useEffect(() => { resumeDataRef.current = resumeData; }, [resumeData]);
+
+  // Regenerate the modified original document (debounced) for real-time preview.
+  const refreshModifiedDocument = useCallback(() => {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = setTimeout(async () => {
+      const file = uploadedFileRef.current;
+      const data = resumeDataRef.current;
+      if (!file || !data) return;
+
+      setIsRefreshingDocument(true);
+      setDocumentRefreshError(null);
+      try {
+        const blob = isPdfFile(file)
+          ? await generateModifiedPdf(file, data)
+          : await generateModifiedDocx(file, data);
+        setCurrentDocumentBlob(blob);
+      } catch (err) {
+        console.error('Failed to refresh modified document:', err);
+        setDocumentRefreshError(err instanceof Error ? err.message : '刷新预览失败');
+        setCurrentDocumentBlob(file);
+      } finally {
+        setIsRefreshingDocument(false);
+      }
+    }, 250);
+  }, []);
+
+  // Clean up the debounce timer on unmount.
+  useEffect(() => () => {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (initializedFromRouteStateRef.current) return;
@@ -166,6 +207,7 @@ const ResumeOptimizePage: React.FC = () => {
       setSuggestions(nextSuggestions);
       setIsAnalyzing(false);
       setCurrentStep('score');
+      setCurrentDocumentBlob(null);
       
     } catch (error) {
       console.error('Upload error:', error);
@@ -239,7 +281,8 @@ const ResumeOptimizePage: React.FC = () => {
     
     // Update resume
     updateResumeData(suggestion, suggestion.suggested);
-    
+    refreshModifiedDocument();
+
     // Update stats
     setStats(prev => ({ ...prev, accepted: prev.accepted + 1 }));
     
@@ -271,7 +314,8 @@ const ResumeOptimizePage: React.FC = () => {
     
     // Update resume
     updateResumeData(suggestion, customValue);
-    
+    refreshModifiedDocument();
+
     // Update stats
     setStats(prev => ({ ...prev, edited: prev.edited + 1 }));
     
@@ -312,6 +356,7 @@ const ResumeOptimizePage: React.FC = () => {
       ));
       if (matchingSuggestion) {
         updateResumeData(matchingSuggestion, entry.original);
+        refreshModifiedDocument();
       }
       
       // Mark as undone
@@ -410,6 +455,9 @@ const ResumeOptimizePage: React.FC = () => {
         setHighlightSection(null);
       }
 
+      // Refresh the modified document once after all autopilot edits.
+      refreshModifiedDocument();
+
       // Move to summary
       setCurrentStep('summary');
     } finally {
@@ -420,10 +468,25 @@ const ResumeOptimizePage: React.FC = () => {
   // Handle export
   const handleExport = async (format: 'pdf' | 'docx') => {
     if (!resumeData) return;
-    
+
     setIsExporting(true);
     try {
-      await exportResume(format, resumeData, resumeData.meta.templateId, undefined, uploadedFile, textPositions);
+      const baseName = (resumeData.personalInfo.name || 'resume').replace(/[\\/:*?"<>|]/g, '_');
+      const originalIsPdf = uploadedFile ? isPdfFile(uploadedFile) : false;
+      const originalIsDocx = uploadedFile ? isDocxFile(uploadedFile) : false;
+
+      if (format === 'docx' && originalIsDocx && uploadedFile) {
+        // Preserve the original DOCX layout by editing it in place.
+        const blob = await generateModifiedDocx(uploadedFile, resumeData);
+        downloadBlob(blob, `${baseName}_resume.docx`);
+      } else if (format === 'pdf' && originalIsPdf && uploadedFile) {
+        // Preserve the original PDF layout via server-side overlay.
+        const blob = await generateModifiedPdf(uploadedFile, resumeData);
+        downloadBlob(blob, `${baseName}_resume.pdf`);
+      } else {
+        // No matching original file — fall back to template export.
+        await exportResume(format, resumeData, resumeData.meta.templateId);
+      }
     } catch (error) {
       console.error('Export failed:', error);
       alert(`导出 ${format.toUpperCase()} 失败，请重试`);
@@ -435,6 +498,7 @@ const ResumeOptimizePage: React.FC = () => {
   // Reset and start over
   const handleReset = () => {
     isAutopilotRunningRef.current = false;
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     setCurrentStep('upload');
     setUploadedFile(null);
     setResumeData(null);
@@ -444,6 +508,8 @@ const ResumeOptimizePage: React.FC = () => {
     setModificationLog([]);
     setStats({ accepted: 0, edited: 0, skipped: 0 });
     setHighlightSection(null);
+    setCurrentDocumentBlob(null);
+    setDocumentRefreshError(null);
     resetConsecutiveAccepts();
   };
 
@@ -517,9 +583,9 @@ const ResumeOptimizePage: React.FC = () => {
           <div className="h-full bg-white dark:bg-[#18181b] overflow-hidden">
             {uploadedFile ? (
               isPdfFile(uploadedFile) ? (
-                <OriginalPDFPreview file={uploadedFile} />
+                <OriginalPDFPreview documentBlob={uploadedFile} fileName={uploadedFile.name} />
               ) : isDocxFile(uploadedFile) ? (
-                <OriginalDocxPreview file={uploadedFile} />
+                <OriginalDocxPreview documentBlob={uploadedFile} fileName={uploadedFile.name} />
               ) : (
                 <div className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                   正在解析文档预览...
@@ -628,38 +694,12 @@ const ResumeOptimizePage: React.FC = () => {
 
         {/* Right: Preview */}
         <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b] flex flex-col">
-          {/* Preview mode toggle */}
-          {uploadedFile && (
-            <div className="flex items-center justify-end gap-1 px-3 py-2 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#18181b]">
-              <button
-                onClick={() => setPreviewMode('template')}
-                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
-                  previewMode === 'template'
-                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
-                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
-                }`}
-              >
-                <Layout size={14} />
-                模板
-              </button>
-              <button
-                onClick={() => setPreviewMode('document')}
-                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
-                  previewMode === 'document'
-                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
-                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
-                }`}
-              >
-                <FileText size={14} />
-                原格式
-              </button>
-            </div>
-          )}
           <div className="flex-1 overflow-hidden">
-            {uploadedFile && previewMode === 'document' ? (
+            {uploadedFile ? (
               <DocumentPreview
                 data={resumeData}
-                originalFile={uploadedFile}
+                documentBlob={currentDocumentBlob ?? uploadedFile}
+                fileName={uploadedFile?.name}
                 highlightSection={highlightSection}
                 defaultScale={0.85}
               />
@@ -775,37 +815,12 @@ const ResumeOptimizePage: React.FC = () => {
 
         {/* Right: Preview */}
         <div className="w-[55%] border-l border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#09090b] flex flex-col">
-          {uploadedFile && (
-            <div className="flex items-center justify-end gap-1 px-3 py-2 border-b border-zinc-200 dark:border-white/10 bg-white dark:bg-[#18181b]">
-              <button
-                onClick={() => setPreviewMode('template')}
-                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
-                  previewMode === 'template'
-                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
-                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
-                }`}
-              >
-                <Layout size={14} />
-                模板
-              </button>
-              <button
-                onClick={() => setPreviewMode('document')}
-                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
-                  previewMode === 'document'
-                    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
-                    : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
-                }`}
-              >
-                <FileText size={14} />
-                原格式
-              </button>
-            </div>
-          )}
           <div className="flex-1 overflow-hidden">
-            {uploadedFile && previewMode === 'document' ? (
+            {uploadedFile ? (
               <DocumentPreview
                 data={resumeData}
-                originalFile={uploadedFile}
+                documentBlob={currentDocumentBlob ?? uploadedFile}
+                fileName={uploadedFile?.name}
                 defaultScale={0.85}
               />
             ) : (

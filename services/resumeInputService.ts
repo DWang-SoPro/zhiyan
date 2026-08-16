@@ -211,16 +211,20 @@ export const convertParsedResumeToResumeData = (
           return {
             id: makeId(`${inferred.type}-item-${sectionIndex}`, itemIndex),
             title: '',
-            bullets: [{ id: makeId(`${inferred.type}-bullet-${sectionIndex}-${itemIndex}`, 0), raw: text }],
+            bullets: [{ id: makeId(`${inferred.type}-bullet-${sectionIndex}-${itemIndex}`, 0), raw: text, _originalRaw: text }],
           };
         }
 
         const title = cleanText(item.title);
         const bullets = (item.bullets || [])
-          .map((bullet, bulletIndex) => ({
-            id: makeId(`${inferred.type}-bullet-${sectionIndex}-${itemIndex}`, bulletIndex),
-            raw: cleanText(typeof bullet === 'string' ? bullet : bullet.raw),
-          }))
+          .map((bullet, bulletIndex) => {
+            const raw = cleanText(typeof bullet === 'string' ? bullet : bullet.raw);
+            return {
+              id: makeId(`${inferred.type}-bullet-${sectionIndex}-${itemIndex}`, bulletIndex),
+              raw,
+              _originalRaw: raw,
+            };
+          })
           .filter((bullet) => bullet.raw);
 
         if (!title && bullets.length === 0) return null;
